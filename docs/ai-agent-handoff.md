@@ -3,17 +3,17 @@
 Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](issues.yml). Do not copy it here.
 
 **Last updated:** 2026-12-28
-**Last agent focus:** `FRW-WEB-004`: the new design, request and link fixes, and the proprietary licence (`v0.4.0`).
+**Last agent focus:** `FRW-MOVE-001`: owner references and workflows for the private repository in `NidavellirMetal`.
 
 ---
 
 ## What this repo is
 
-Public Vite 8 / React 19 / TypeScript 6 frontend SPA (`pirlruc/forseti-web`), released as a signed tarball (`forseti-web-dist.tar.gz`) consumed by [`pirlruc/forseti-api`](https://github.com/pirlruc/forseti-api).
+Vite 8 / React 19 / TypeScript 6 frontend SPA (`NidavellirMetal/forseti-web`), released as a signed tarball (`forseti-web-dist.tar.gz`) consumed by [`NidavellirMetal/forseti-api`](https://github.com/NidavellirMetal/forseti-api).
 
 **License:** proprietary since `v0.4.0`. `licenses.md` in the bundle has the third-party texts (`build.license` in `vite.config.ts`).
 
-**Visibility rule (A1):** This repository is **public** until its owner moves it. NEVER commit real exported guardrails catalog files, guardrail text, or rationale here. All committed fixtures use synthetic placeholder versions (`0.0.0-synthetic`, `0.0.1-synthetic`).
+**Visibility rule (A1):** This repository was public, and its history can be in copies. NEVER commit real exported guardrails catalog files, guardrail text, or rationale here. All committed fixtures use synthetic placeholder versions (`0.0.0-synthetic`, `0.0.1-synthetic`).
 
 ## Pins
 
@@ -31,7 +31,8 @@ Public Vite 8 / React 19 / TypeScript 6 frontend SPA (`pirlruc/forseti-web`), re
 | `FRW-WEB-002` Wave 2 UI/UX overhaul, 13 bug fixes, `api.lock` `forseti-api` `v0.2.6` | done (`v0.2.0` + `v0.2.1` + `api.lock` `v0.2.6`) |
 | `FRW-WEB-003` Wave 3 fixes, e2e against the checkout build, patched dev dependencies | done (`v0.3.0`) |
 | `FRW-OPS-001` Shared `node-e2e`, `node-mutation`, `node-dist`, and axe | done |
-| `FRW-WEB-004` New design, request and link fixes, proprietary licence (`v0.4.0`) | done |
+| `FRW-WEB-004` New design, request and link fixes, proprietary licence (`v0.4.0`) | done, signed release |
+| `FRW-MOVE-001` Owner references and private workflows | moved. `T2` is open until the repository is private |
 
 ## Verification
 
@@ -44,6 +45,9 @@ bash scripts/check-ci-local.sh
 - **Host Node 22 vs Node 24 (`NODE-RUN-001`):** Local hosts running Node 22 run `npm` / `node` commands inside digest-pinned `node:24-slim` via `scripts/check-ci-local.sh` so coverage and lockfile behavior match CI.
 - **TypeScript 6 + `openapi-typescript@7.13.0`:** `.npmrc` sets `legacy-peer-deps=true` (matching `moneta-web`).
 - **API image digest:** `api.lock`, `e2e/Dockerfile.api`, and `compose.e2e.yaml` hold the same digest, and `src/test/hygiene.test.ts` checks it. Change all three together. To test a local API build, set `FORSETI_API_IMAGE=forseti:local`.
+- **Private CI images:** `secrets-sast` and `supply-chain` run in private images under `ghcr.io/pirlruc`. They need the secret `GHCR_READ_TOKEN` and `container_username: pirlruc`, because the token of a repository in another account cannot read those packages.
+- **API image access:** the browser tests pull the private package `ghcr.io/nidavellirmetal/forseti-api` with the token of this repository. The package must give this repository read access (package settings, Manage Actions access).
+- **Private repository:** CodeQL, dependency review, SARIF uploads, and attestations follow `github.event.repository.private`. They run only while the repository is public. Semgrep, Trivy, gitleaks, and the license gate always run.
 - **E2E serves `dist/`:** `e2e/Dockerfile.api` copies this checkout's `dist/` over the SPA inside the API image. Run `npm run build` first. The first Playwright test fails when the served page is not that build.
 - **npm `overrides`:** `package.json` raises `minimatch` for `@stryker-mutator/core` and `qs` for `typed-rest-client`, because both pin vulnerable versions. Remove an override once upstream moves.
 - **Pages remount on navigation:** `App` gives each visit a new key, so a page reads its filters from the URL once. Do not add effects that copy the URL into state.
@@ -59,7 +63,6 @@ bash scripts/check-ci-local.sh
 ## Suggested next work
 
 - `FRW-FIX-001` and `FRW-FIX-002`: small open tasks from the review of 2026-12-24.
-- Move the repository to its new owner. The pull request with the owner changes waits for the transfer.
 - ESLint 9 has reached its end of life. Two plugins do not support ESLint 10 yet, and Dependabot ignores it until 2027-03-31.
 
-*Last updated: 2026-12-28 — new design, request and link fixes, and the proprietary licence.*
+*Last updated: 2026-12-28 — owner references and workflows for the private repository.*

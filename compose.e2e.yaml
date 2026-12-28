@@ -53,7 +53,7 @@ services:
       additional_contexts:
         web-assets: ./dist
       args:
-        BASE_IMAGE: ${FORSETI_API_IMAGE:-ghcr.io/pirlruc/forseti@sha256:afc524e81d630475a9a9eede54ba440ee52cc40c6c91c8adb82a43c7b471fe0a}
+        BASE_IMAGE: ${FORSETI_API_IMAGE:-ghcr.io/nidavellirmetal/forseti-api@sha256:d9f512bbe5a01d8c9ace3d27779e6bb4696dec5c1d08dac70eba8866f4885185}
     restart: "no"
     mem_limit: 512m
     pids_limit: 256

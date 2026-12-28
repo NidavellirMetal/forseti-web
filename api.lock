@@ -1,7 +1,7 @@
 {
-  "repo": "pirlruc/forseti-api",
-  "tag": "v0.4.0",
+  "repo": "NidavellirMetal/forseti-api",
+  "tag": "v0.4.2",
   "spec_asset": "openapi.json",
-  "spec_sha256": "9be0a812541d6a7166b52a034590ba12646d7c6fb236002ec055c67fa8662f94",
-  "image": "ghcr.io/pirlruc/forseti@sha256:afc524e81d630475a9a9eede54ba440ee52cc40c6c91c8adb82a43c7b471fe0a"
+  "spec_sha256": "cc57134157458434fc811f343afaf826f3c4ad6b7200a0157ee6f87d17924bb8",
+  "image": "ghcr.io/nidavellirmetal/forseti-api@sha256:d9f512bbe5a01d8c9ace3d27779e6bb4696dec5c1d08dac70eba8866f4885185"
 }
