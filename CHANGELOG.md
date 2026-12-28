@@ -6,12 +6,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-28
+
+### Security
+
+- i18next 27.2.16 fixes [GHSA-5xg9-f724-hv46](https://github.com/i18next/i18next/security/advisories/GHSA-5xg9-f724-hv46) and [GHSA-8wxj-2q28-5gvw](https://github.com/i18next/i18next/security/advisories/GHSA-8wxj-2q28-5gvw).
+
 ### Changed
 
-- The repository moves to `NidavellirMetal/forseti-web`. Releases stay under the same tags.
+- The repository is now `NidavellirMetal/forseti-web`. Releases stay under the same tags.
 - The API contract and the browser tests use `forseti-api` v0.4.2 at its new address.
 - CodeQL, dependency review, SARIF uploads, and attestations run only while the repository is public. The Scorecard workflow is removed, because it needs a public repository.
-- Update npm packages (i18next 27.2.16 with a security fix, react-i18next, fast-check 5, Stryker, knip, vite), Playwright to 1.66.1 with its matching browser image, and the Node image of the test stack.
+- Update npm packages (react-i18next, fast-check 5, Stryker, knip, vite), Playwright to 1.66.1 with its matching browser image, and the Node and PostgreSQL images of the test stack.
 
 ## [0.4.0] - 2026-12-28
 
