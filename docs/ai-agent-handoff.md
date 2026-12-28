@@ -57,6 +57,7 @@ bash scripts/check-ci-local.sh
 - **Suppression gate reads commits:** `scripts/check_suppressions.py` compares commits with `main`. Commit before you rely on its result.
 - **Playwright:** `@playwright/test` and the browser image must have the same version. Dependabot raises only the npm package, so raise `playwright_image` in `ci.yml` in the same pull request. The local script reads that value.
 - **fast-check:** since version 5, `fc.assert` returns a promise. Write `await fc.assert(...)` in an `async` test. Without it, the test ends before the property is checked.
+- **License gate and the lock file:** the gate rejects this package itself when the root entry of `package-lock.json` has `"license": "UNLICENSED"`. npm and Dependabot add that line when they write the file again. Remove it until pirlruc/commondevops#633 is released. `package.json` keeps the license. The gate does not run on a Dependabot pull request, so look for the line before a merge.
 - **Local parity and Docker Desktop:** Docker Desktop does not share `/tmp`, so `scripts/check-ci-local.sh` keeps the pinned gate scripts in a temporary folder below `~/.cache`.
 - **Interrupted mutation run:** it leaves `.stryker-tmp/`, a copy of the repository. The link check then fails on it. Remove the folder.
 - **StrykerJS:** The command runner needs `ps`, which `node:24-slim` lacks. Use the Playwright image.
