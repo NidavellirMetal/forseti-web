@@ -80,7 +80,9 @@ export function useAsyncData<T>(loader: () => Promise<T>): AsyncDataState<T> {
 export function useCursorLoadMore<Item>(
   resetKey: unknown,
   seenCursors: readonly string[],
-  fetchPage: (cursor: string) => Promise<{ readonly items: readonly Item[]; readonly next_cursor: string | null }>,
+  fetchPage: (
+    cursor: string,
+  ) => Promise<{ readonly items: readonly Item[]; readonly next_cursor: string | null }>,
   onAdvance: (cursor: string) => void,
 ): {
   readonly extraItems: readonly Item[];

@@ -6,13 +6,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Added
+
+- Prettier formats the sources, and CI checks the format (`NODE-RUN-002`).
+- Each release carries an SPDX and a CycloneDX SBOM, and the release job builds the bundle twice and compares the checksums.
+- CI checks every page behind the login with axe in the light and the dark theme (`WEB-A11Y-001`).
+- A tag reports the recorded guardrail deviations to Forseti when `FORSETI_URL` is set (`REL-PUB-007`).
+
 ### Changed
 
+- CI uses the shared `node-e2e`, `node-mutation`, and `node-dist` workflows of nodedevops 1.11.0. The copies, and the script that converted the coverage report, are gone.
+- Guardrails 1.23.0, github-scaffold 1.23.0, commondevops v6.33.0, and containerdevops 6.27.0.
 - Update npm packages (i18next 27.2.12, jsdom, knip, tsx) and Playwright to 1.66.0 with its matching browser image.
 - Dependabot no longer proposes Node majors for the test sidecar alone. Node 25 is past its end of life.
 
 ### Fixed
 
+- In the dark theme, buttons, the selected tab, and red labels have enough contrast.
 - The E2E API image defaults to the digest in `api.lock`, not to an unpinned local tag. A test keeps the copies equal.
 - The scheduled Scorecard workflow starts. GitHub rejected it, because the caller did not match the reusable workflow. The local checks now compare every caller with its pinned workflow.
 - `scripts/generate-api.mjs` rejects `.` and `..` in `api.lock`. They could point the download at another page on github.com. The hash check already refused any other file.

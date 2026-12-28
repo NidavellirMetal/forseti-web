@@ -37,8 +37,7 @@ function filterRepos(repos: readonly RepoSummary[], query: string): readonly Rep
   }
   return repos.filter(
     (repo) =>
-      repo.full_name.toLowerCase().includes(q) ||
-      (repo.latest_tag ?? "").toLowerCase().includes(q),
+      repo.full_name.toLowerCase().includes(q) || (repo.latest_tag ?? "").toLowerCase().includes(q),
   );
 }
 

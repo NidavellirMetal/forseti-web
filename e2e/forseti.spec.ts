@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 
 const ADMIN_USER = process.env.FORSETI_E2E_USER ?? "admin";
-const ADMIN_PASS = process.env.FORSETI_E2E_PASS ?? "forseti-e2e-password-123";
+const ADMIN_PASS = process.env.FORSETI_E2E_PASS ?? "";
 
 async function signIn(page: Page): Promise<void> {
   await page.goto("/login");
@@ -16,6 +16,11 @@ async function signIn(page: Page): Promise<void> {
 test("the stack serves the bundle built from this checkout", async ({ request }) => {
   const served = await (await request.get("/login")).text();
   expect(served).toBe(readFileSync("dist/index.html", "utf8"));
+});
+
+test("the session is saved for the accessibility check of the pages", async ({ page }) => {
+  await signIn(page);
+  await page.context().storageState({ path: ".auth/session.json" });
 });
 
 test("full Forseti browser journey (NODE-TEST-004 / APP-I18N-002)", async ({ page }) => {
@@ -45,9 +50,7 @@ test("full Forseti browser journey (NODE-TEST-004 / APP-I18N-002)", async ({ pag
   await expect(page.getByTestId("deviations-table")).toContainText("PY-TEST-002");
 
   await page.getByTestId("nav-admin-import").click();
-  await page
-    .getByTestId("upload-file-input")
-    .setInputFiles("e2e/fixtures/synthetic_index_v2.json");
+  await page.getByTestId("upload-file-input").setInputFiles("e2e/fixtures/synthetic_index_v2.json");
   await page.getByTestId("upload-submit").click();
   await expect(page.getByTestId("import-result")).toBeVisible();
   await expect(page.getByTestId("version-row-0.0.1-synthetic")).toBeVisible();

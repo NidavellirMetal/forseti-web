@@ -4,3 +4,4 @@
 ARG BASE_IMAGE=ghcr.io/pirlruc/forseti@sha256:9b635136b77a0e219423327e65e8cde07adb3983c804caa540c6e499f4a9292a
 FROM ${BASE_IMAGE}
 COPY --from=web-assets / /app/web/
+USER 10001:10001

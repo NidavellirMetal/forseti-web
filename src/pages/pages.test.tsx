@@ -244,7 +244,10 @@ void describe("Forseti SPA routes and components (APP-I18N-002)", () => {
 
     const cleanRepo: RepoSummary = { ...DEMO_REPO, latest_tag: null, findings_count: 0 };
     const cleanRepos = await renderElement(
-      <ReposPage api={makeApi({ listRepos: () => Promise.resolve([cleanRepo]) })} onNavigate={noop} />,
+      <ReposPage
+        api={makeApi({ listRepos: () => Promise.resolve([cleanRepo]) })}
+        onNavigate={noop}
+      />,
     );
     await clickElement(byTestId(cleanRepos.container, "repo-link-pirlruc/demo"));
     await cleanRepos.unmount();
@@ -323,7 +326,9 @@ void describe("Forseti SPA routes and components (APP-I18N-002)", () => {
           ? Promise.reject(new ApiError(500, "invalid_cursor"))
           : Promise.resolve(DEVIATIONS_PAGE),
     });
-    const devLoadErr = await renderElement(<DeviationsPage api={devLoadErrApi} onNavigate={noop} />);
+    const devLoadErr = await renderElement(
+      <DeviationsPage api={devLoadErrApi} onNavigate={noop} />,
+    );
     await clickElement(byTestId(devLoadErr.container, "deviations-load-more"));
     assert.ok(byTestId(devLoadErr.container, "deviations-error"));
     await devLoadErr.unmount();
@@ -568,9 +573,18 @@ void describe("Forseti SPA routes and components (APP-I18N-002)", () => {
         }}
       />,
     );
-    await setInputValue(inputByTestId(devFilterView.container, "deviations-repo-input"), "pirlruc/demo");
-    await setInputValue(inputByTestId(devFilterView.container, "deviations-gid-input"), "PY-TEST-002");
-    await setInputValue(selectByTestId(devFilterView.container, "deviations-sort-select"), "review_desc");
+    await setInputValue(
+      inputByTestId(devFilterView.container, "deviations-repo-input"),
+      "pirlruc/demo",
+    );
+    await setInputValue(
+      inputByTestId(devFilterView.container, "deviations-gid-input"),
+      "PY-TEST-002",
+    );
+    await setInputValue(
+      selectByTestId(devFilterView.container, "deviations-sort-select"),
+      "review_desc",
+    );
     assert.ok(syncedUrls.some((u) => u.includes("sort=review_desc")));
     await devFilterView.unmount();
 
@@ -677,7 +691,10 @@ void describe("Forseti SPA routes and components (APP-I18N-002)", () => {
 
     const nullTagRepo: RepoSummary = { ...ALPHA_REPO, latest_tag: null, latest_status: null };
     const nullTagView = await renderElement(
-      <ReposPage api={makeApi({ listRepos: () => Promise.resolve([nullTagRepo]) })} onNavigate={noop} />,
+      <ReposPage
+        api={makeApi({ listRepos: () => Promise.resolve([nullTagRepo]) })}
+        onNavigate={noop}
+      />,
     );
     assert.ok(byTestId(nullTagView.container, "repos-table"));
     await nullTagView.unmount();

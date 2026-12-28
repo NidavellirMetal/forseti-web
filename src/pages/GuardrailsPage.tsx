@@ -322,7 +322,11 @@ function GuardrailsControls({
 function FilterChips({
   chips,
 }: {
-  readonly chips: readonly { readonly id: string; readonly label: string; readonly onRemove: () => void }[];
+  readonly chips: readonly {
+    readonly id: string;
+    readonly label: string;
+    readonly onRemove: () => void;
+  }[];
 }): ReactNode {
   const { t } = useTranslation();
   if (chips.length === 0) {
@@ -357,7 +361,8 @@ function buildActiveChips(
   onRemoveFacet: (key: FacetKey, value: string) => void,
 ): readonly { readonly id: string; readonly label: string; readonly onRemove: () => void }[] {
   const keys: readonly FacetKey[] = ["pack", "kind", "language", "category"];
-  const chips: { readonly id: string; readonly label: string; readonly onRemove: () => void }[] = [];
+  const chips: { readonly id: string; readonly label: string; readonly onRemove: () => void }[] =
+    [];
   for (const key of keys) {
     const val = filters[key];
     if (val !== null) {
@@ -401,7 +406,14 @@ function useGuardrailsUrlSync(
 }
 
 function extractGuardrailsMeta(
-  data: { readonly page: { readonly items: readonly GuardrailListItem[]; readonly next_cursor: string | null; readonly total: number }; readonly facets: FacetsResponse } | null,
+  data: {
+    readonly page: {
+      readonly items: readonly GuardrailListItem[];
+      readonly next_cursor: string | null;
+      readonly total: number;
+    };
+    readonly facets: FacetsResponse;
+  } | null,
   versions: readonly { readonly id: number; readonly tag: string }[] | null,
 ) {
   return {
@@ -468,7 +480,16 @@ export function GuardrailsPage({
 
   const loadPage = useCallback(async () => {
     const [page, facets] = await Promise.all([
-      api.searchGuardrails({ q: debouncedQ, pack, kind, language, category, version, deprecated, cursor: null }),
+      api.searchGuardrails({
+        q: debouncedQ,
+        pack,
+        kind,
+        language,
+        category,
+        version,
+        deprecated,
+        cursor: null,
+      }),
       api.getFacets({ version, q: debouncedQ, pack, kind, language, category, deprecated }),
     ]);
     return { page, facets };
@@ -478,7 +499,16 @@ export function GuardrailsPage({
     loadPage,
     state.seenCursors,
     (cursor) =>
-      api.searchGuardrails({ q: debouncedQ, pack, kind, language, category, version, deprecated, cursor }),
+      api.searchGuardrails({
+        q: debouncedQ,
+        pack,
+        kind,
+        language,
+        category,
+        version,
+        deprecated,
+        cursor,
+      }),
     (cursor) => {
       dispatch({ type: "advanceCursor", nextCursor: cursor });
     },
@@ -493,12 +523,9 @@ export function GuardrailsPage({
     pageRes.errorCode,
     pager.loadMoreError,
   );
-  const activeChips = buildActiveChips(
-    { pack, kind, language, category },
-    (facetKey, value) => {
-      dispatch({ type: "toggleFacet", key: facetKey, value });
-    },
-  );
+  const activeChips = buildActiveChips({ pack, kind, language, category }, (facetKey, value) => {
+    dispatch({ type: "toggleFacet", key: facetKey, value });
+  });
 
   return (
     <section>

@@ -1,0 +1,8 @@
+# Generated code, build output, and reports.
+src/generated/
+dist/
+coverage/
+reports/
+playwright-report/
+test-results/
+.stryker-tmp/

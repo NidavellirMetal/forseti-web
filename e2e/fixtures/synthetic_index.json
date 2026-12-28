@@ -41,9 +41,7 @@
       "text": "Synthetic coverage rule for automated testing only.",
       "rationale": "Synthetic fixture rationale.",
       "languages": ["python"],
-      "thresholds": [
-        { "key": "branch_coverage", "default": 95 }
-      ],
+      "thresholds": [{ "key": "branch_coverage", "default": 95 }],
       "source": { "path": "python/guardrails.md", "line": 12 },
       "deprecated": false
     },
@@ -82,9 +80,7 @@
       "section": "Synthetic Container",
       "text": "Synthetic container size rule for multi-pack search testing.",
       "languages": ["docker"],
-      "thresholds": [
-        { "key": "image_max_size_mb", "default": 300 }
-      ],
+      "thresholds": [{ "key": "image_max_size_mb", "default": 300 }],
       "source": { "path": "docker/guardrails.md", "line": 9 },
       "deprecated": false
     }

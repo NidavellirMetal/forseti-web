@@ -40,7 +40,12 @@ export function AppShell({
         {t("app.skipToContent")}
       </a>
       <header className="topbar">
-        <AppLink href="/guardrails" className="brand" data-testid="brand-link" onNavigate={onNavigate}>
+        <AppLink
+          href="/guardrails"
+          className="brand"
+          data-testid="brand-link"
+          onNavigate={onNavigate}
+        >
           {t("app.brand")}
         </AppLink>
         <nav className="nav-links" aria-label={t("app.navLabel")} data-testid="main-nav">

@@ -1,6 +1,6 @@
 import { JSDOM } from "jsdom";
 
-const dom = new JSDOM("<!doctype html><html><body><div id=\"root\"></div></body></html>", {
+const dom = new JSDOM('<!doctype html><html><body><div id="root"></div></body></html>', {
   url: "https://forseti.test/",
 });
 const view = dom.window;

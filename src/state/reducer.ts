@@ -93,7 +93,10 @@ export function guardrailsReducer(
   return { ...state, ...paged };
 }
 
-function resetDevPagination(state: DeviationsState, patch: Partial<DeviationsState>): DeviationsState {
+function resetDevPagination(
+  state: DeviationsState,
+  patch: Partial<DeviationsState>,
+): DeviationsState {
   return { ...state, ...patch, cursor: null, seenCursors: [] };
 }
 

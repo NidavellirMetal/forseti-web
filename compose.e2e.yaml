@@ -6,6 +6,7 @@ services:
     restart: "no"
     user: "70:70"
     mem_limit: 512m
+    pids_limit: 256
     cap_drop:
       - ALL
     security_opt:
@@ -27,6 +28,7 @@ services:
     image: node:24-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f
     restart: "no"
     mem_limit: 128m
+    pids_limit: 64
     read_only: true
     cap_drop:
       - ALL
@@ -54,6 +56,7 @@ services:
         BASE_IMAGE: ${FORSETI_API_IMAGE:-ghcr.io/pirlruc/forseti@sha256:9b635136b77a0e219423327e65e8cde07adb3983c804caa540c6e499f4a9292a}
     restart: "no"
     mem_limit: 512m
+    pids_limit: 256
     read_only: true
     tmpfs:
       - /tmp
@@ -68,14 +71,13 @@ services:
         condition: service_healthy
     environment:
       FORSETI_ENV: test
-      FORSETI_DATABASE_URL: postgresql+psycopg://forseti:${E2E_DB_PASS}@db:5432/forseti
+      FORSETI_DATABASE_URL: postgresql+psycopg://forseti:${POSTGRES_PASSWORD}@db:5432/forseti
       FORSETI_OIDC_AUDIENCE: http://127.0.0.1:8090
       FORSETI_OIDC_JWKS_URL: http://jwks:9000/.well-known/jwks
       FORSETI_ALLOWED_OWNERS: pirlruc
       FORSETI_PUBLIC_PATHS: POST:/api/v1/reports,GET:/api/v1/healthz
       FORSETI_SESSION_SECRET:
       FORSETI_COOKIE_SECURE: "false"
-      FORSETI_TRUSTED_PROXY: "false"
     ports:
       - "127.0.0.1:8090:8000"
     healthcheck:
