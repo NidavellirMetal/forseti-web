@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import {
   deviationQueryForState,
@@ -45,8 +45,8 @@ const actionArb: fc.Arbitrary<GuardrailsAction> = fc.oneof(
 );
 
 void describe("guardrailsReducer and URL query properties (NODE-TEST-006 / APP-PAGE-001)", () => {
-  void it("preserves filter round-trip through URL query serialization", () => {
-    fc.assert(
+  void it("preserves filter round-trip through URL query serialization", async () => {
+    await fc.assert(
       fc.property(
         fc.record({
           q: fc.stringMatching(/^[a-z0-9 _-]{0,20}$/),
@@ -73,8 +73,8 @@ void describe("guardrailsReducer and URL query properties (NODE-TEST-006 / APP-P
     );
   });
 
-  void it("stops cursor pagination whenever a server echoes a seen or empty cursor (APP-PAGE-001)", () => {
-    fc.assert(
+  void it("stops cursor pagination whenever a server echoes a seen or empty cursor (APP-PAGE-001)", async () => {
+    await fc.assert(
       fc.property(fc.array(tokenArb, { minLength: 1, maxLength: 12 }), (cursors) => {
         let state = INITIAL_GUARDRAILS_STATE;
         const unique = new Set<string>();
@@ -96,8 +96,8 @@ void describe("guardrailsReducer and URL query properties (NODE-TEST-006 / APP-P
     );
   });
 
-  void it("resets pagination on any filter change and toggles facets idempotently", () => {
-    fc.assert(
+  void it("resets pagination on any filter change and toggles facets idempotently", async () => {
+    await fc.assert(
       fc.property(fc.array(actionArb, { maxLength: 30 }), (actions) => {
         let state = INITIAL_GUARDRAILS_STATE;
         for (const action of actions) {

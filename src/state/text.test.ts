@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import fc from "fast-check";
+import * as fc from "fast-check";
 
 import { splitInlineCode } from "./inlineCode.ts";
 import { guardrailPath, httpsUrl, repoPath } from "./paths.ts";
@@ -29,11 +29,11 @@ void describe("splitInlineCode", () => {
     assert.deepEqual(splitInlineCode(""), []);
   });
 
-  void it("never loses or adds a character, apart from the backticks", () => {
+  void it("never loses or adds a character, apart from the backticks", async () => {
     const text = fc
       .array(fc.constantFrom("`", "``", "a", "<b>", " ", "\n", "&"), { maxLength: 40 })
       .map((parts) => parts.join(""));
-    fc.assert(
+    await fc.assert(
       fc.property(text, (input) => {
         const joined = splitInlineCode(input)
           .map((part) => part.value)
@@ -43,8 +43,8 @@ void describe("splitInlineCode", () => {
     );
   });
 
-  void it("returns text without backticks unchanged", () => {
-    fc.assert(
+  void it("returns text without backticks unchanged", async () => {
+    await fc.assert(
       fc.property(fc.string({ minLength: 1 }), (raw) => {
         const input = raw.replaceAll("`", "x");
         assert.deepEqual(splitInlineCode(input), [{ kind: "text", value: input }]);
@@ -54,8 +54,8 @@ void describe("splitInlineCode", () => {
 });
 
 void describe("in-app addresses", () => {
-  void it("leads back to the same rule for every ID and version", () => {
-    fc.assert(
+  void it("leads back to the same rule for every ID and version", async () => {
+    await fc.assert(
       fc.property(
         fc.string({ minLength: 1 }).filter((gid) => gid.isWellFormed()),
         fc.option(fc.stringMatching(/^[a-z0-9.+&#%-]{1,12}$/), { nil: null }),
@@ -92,9 +92,9 @@ void describe("in-app addresses", () => {
 });
 
 void describe("list and report state in the URL", () => {
-  void it("round-trips the repository filter", () => {
+  void it("round-trips the repository filter", async () => {
     const sorts = fc.constantFrom<RepoSort>("name", "deviations", "findings", "recent");
-    fc.assert(
+    await fc.assert(
       fc.property(fc.stringMatching(/^[a-z0-9/_-]{0,16}$/), sorts, (q, sort) => {
         assert.deepEqual(parseReposQuery(serializeReposQuery({ q, sort })), { q, sort });
       }),
@@ -102,9 +102,9 @@ void describe("list and report state in the URL", () => {
     assert.equal(parseReposQuery("?sort=other").sort, "name");
   });
 
-  void it("round-trips the open and compared reports, and ignores a bad number", () => {
+  void it("round-trips the open and compared reports, and ignores a bad number", async () => {
     const id = fc.option(fc.integer({ min: 1, max: 1_000_000 }), { nil: null });
-    fc.assert(
+    await fc.assert(
       fc.property(id, id, id, (report, base, target) => {
         const state = { report, base, target };
         assert.deepEqual(parseRepoDetailQuery(serializeRepoDetailQuery(state)), state);

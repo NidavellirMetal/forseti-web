@@ -61,6 +61,9 @@ updates:
       # Node majors move together with the workflows and package.json; review after 2027-03-31.
       - dependency-name: node
         versions: [">= 25"]
+      # The tests use the PostgreSQL major of forseti-api; review after 2027-03-31.
+      - dependency-name: postgres
+        versions: [">= 19"]
     groups:
       all-docker:
         patterns: ["*"]

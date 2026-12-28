@@ -11,6 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The repository moves to `NidavellirMetal/forseti-web`. Releases stay under the same tags.
 - The API contract and the browser tests use `forseti-api` v0.4.2 at its new address.
 - CodeQL, dependency review, SARIF uploads, and attestations run only while the repository is public. The Scorecard workflow is removed, because it needs a public repository.
+- Update npm packages (i18next 27.2.16 with a security fix, react-i18next, fast-check 5, Stryker, knip, vite), Playwright to 1.66.1 with its matching browser image, and the Node image of the test stack.
 
 ## [0.4.0] - 2026-12-28
 
