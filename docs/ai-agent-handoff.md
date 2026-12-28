@@ -32,6 +32,7 @@ Vite 8 / React 19 / TypeScript 6 frontend SPA (`NidavellirMetal/forseti-web`), r
 | `FRW-WEB-003` Wave 3 fixes, e2e against the checkout build, patched dev dependencies | done (`v0.3.0`) |
 | `FRW-OPS-001` Shared `node-e2e`, `node-mutation`, `node-dist`, and axe | done |
 | `FRW-WEB-004` New design, request and link fixes, proprietary licence (`v0.4.0`) | done, signed release |
+| i18next security fix and the new owner (`v0.4.1`) | done, signed release |
 | `FRW-MOVE-001` Owner references and private workflows | moved. `T2` is open until the repository is private |
 
 ## Verification
@@ -67,4 +68,4 @@ bash scripts/check-ci-local.sh
 - `FRW-FIX-001` and `FRW-FIX-002`: small open tasks from the review of 2026-12-24.
 - ESLint 9 has reached its end of life. Two plugins do not support ESLint 10 yet, and Dependabot ignores it until 2027-03-31.
 
-*Last updated: 2026-12-28 — owner references and workflows for the private repository.*
+*Last updated: 2026-12-28 — release v0.4.1. The repositories stay public until the development is finished.*
