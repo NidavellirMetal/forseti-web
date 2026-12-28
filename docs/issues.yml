@@ -1,7 +1,7 @@
 # Authored backlog for pirlruc/forseti-web.
 #
-# Schema: https://github.com/pirlruc/github-scaffold/blob/1.20.0/docs/issues-schema.md
-# Methodology: https://github.com/pirlruc/methodologies/tree/1.17.0/github-issue-adr
+# Schema: https://github.com/pirlruc/github-scaffold/blob/1.23.0/docs/issues-schema.md
+# Methodology: https://github.com/pirlruc/methodologies/tree/1.19.0/github-issue-adr
 
 milestones:
   - name: Phase 1 — Foundation
@@ -254,3 +254,151 @@ milestones:
               - Scorecard reports no unpinned container image
             guardrail_refs:
               - CI-008
+
+  - name: Phase 2 — Modernization
+    epics:
+      - id: FRW-OPS-001
+        status: done
+        title: Move to nodedevops 1.11.0 and delete the copied gate scripts
+        decision: >-
+          In the context of the shared Node gate, facing copied scripts and a
+          pin that accepts a coverage report without a number, we decided to
+          move to nodedevops 1.11.0 and use its inputs, to achieve one
+          implementation of each gate, accepting that a false pass can turn red
+          after the move.
+        overview:
+          problem: >-
+            The workflow pinned nodedevops 1.4.0. That release passes when the
+            coverage percentage is missing or not a number, and when a command
+            is empty. scripts/coverage-summary.mjs converted the LCOV report,
+            which nodedevops now reads by itself. The e2e, mutation, and
+            tarball jobs were copies of steps that nodedevops offers.
+          goal: >-
+            The repository pins nodedevops 1.11.0 and keeps no copy of a shared
+            gate. The inputs are in
+            https://github.com/pirlruc/nodedevops/blob/1.11.0/docs/workflows.md.
+        acceptance_criteria:
+          - node-quality uses coverage_report with the LCOV file, and scripts/coverage-summary.mjs is gone
+          - strict_tsconfigs, run_knip, and a formatter are on
+          - node-e2e, node-mutation, and node-dist replace the three copied jobs
+          - axe checks each page behind the login (WEB-A11Y-001)
+        guardrail_refs:
+          - CI-008
+          - CI-034
+          - CI-035
+          - NODE-RUN-002
+          - NODE-TEST-002
+          - WEB-A11Y-001
+        tasks:
+          - id: FRW-OPS-001-T1
+            status: done
+            title: Move the pin and remove the copies
+            instructions:
+              files:
+                - .github/workflows/ci.yml
+                - .github/workflows/stryker.yml
+                - .github/workflows/release.yml
+                - scripts/coverage-summary.mjs
+                - scripts/check-ci-local.sh
+            verification:
+              - The pull request runs node-quality at 1.11.0 and passes
+              - bash scripts/check-ci-local.sh
+            guardrail_refs:
+              - CI-008
+              - CI-034
+              - NODE-TEST-002
+
+      - id: FRW-WEB-004
+        title: New design with an icon, correct links and requests, and the proprietary licence (v0.4.0)
+        decision: >-
+          In the context of an app that shows deviations of private projects,
+          facing late responses, links that lose the catalog version, a page
+          without identity, and actions that a viewer cannot use, we decided to
+          cancel superseded requests, keep every view in the URL, and give the
+          app its own design with plain CSS, to achieve a clear and accessible
+          page inside the same bundle limits, accepting more CSS that this
+          repository maintains.
+        overview:
+          problem: >-
+            Old requests run to the end, an expired session can start several
+            redirects, an unknown address shows the catalog, a tab and a filter
+            can contradict each other, and the import page is offered to
+            accounts that get 403. The page has no icon and one plain style.
+          goal: >-
+            Ship v0.4.0 with each defect fixed behind a regression test, a new
+            design in a light and a dark theme, and the proprietary licence.
+        acceptance_criteria:
+          - Each fix has a test that fails before the change
+          - axe finds no violation on each route and on the report dialog, in both themes
+          - No page scrolls sideways at 320 CSS pixels
+          - The bundle stays inside the JS and CSS limits, with no new runtime dependency
+          - The page loads with the production headers and no console error
+        guardrail_refs:
+          - NODE-TEST-001
+          - NODE-TEST-004
+          - SC-LIC-001
+          - WEB-A11Y-001
+          - WEB-A11Y-002
+          - WEB-A11Y-003
+          - WEB-A11Y-005
+          - WEB-SEC-001
+          - WEB-STATE-001
+          - WEB-STATE-002
+          - WEB-TEST-001
+        tasks:
+          - id: FRW-WEB-004-T1
+            status: done
+            title: Move to guardrails 1.23.0, scaffold 1.23.0, and the current ops workflows
+            instructions:
+              files:
+                - .github/workflows/
+                - scripts/
+                - docs/guardrails
+            verification:
+              - bash scripts/check-ci-local.sh
+            guardrail_refs:
+              - CI-008
+              - CI-034
+              - REL-PUB-007
+              - REL-VER-003
+          - id: FRW-WEB-004-T2
+            title: Fix requests, sessions, links, and filters
+            instructions:
+              files:
+                - src/App.tsx
+                - src/api/client.ts
+                - src/state/
+                - src/pages/
+            verification:
+              - npm run test:coverage
+            guardrail_refs:
+              - NODE-TEST-001
+              - WEB-STATE-001
+              - WEB-STATE-002
+          - id: FRW-WEB-004-T3
+            title: Redesign the app with an icon and check it for accessibility
+            instructions:
+              files:
+                - src/components/
+                - src/pages/
+                - src/styles.css
+                - public/favicon.svg
+                - e2e/
+            verification:
+              - bash scripts/check-ci-local.sh
+            guardrail_refs:
+              - WEB-A11Y-001
+              - WEB-A11Y-002
+              - WEB-A11Y-005
+              - WEB-TEST-001
+          - id: FRW-WEB-004-T4
+            title: Set the proprietary licence and document a private release
+            instructions:
+              files:
+                - LICENSE
+                - README.md
+                - package.json
+            verification:
+              - A search for the old licence finds only third-party notices
+            guardrail_refs:
+              - SC-LIC-001

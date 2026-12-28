@@ -166,12 +166,7 @@ export function GuardrailDetailPage({
           </div>
         ) : null}
         <p>
-          <a
-            href={sourceHref}
-            target="_blank"
-            rel="noreferrer"
-            data-testid="guardrail-source-link"
-          >
+          <a href={sourceHref} target="_blank" rel="noreferrer" data-testid="guardrail-source-link">
             {t("detail.sourceLink")}
           </a>
         </p>

@@ -72,9 +72,7 @@ void describe("session and navigation", () => {
     const api = makeApi({
       logout: () => {
         failures -= 1;
-        return failures >= 0
-          ? Promise.reject(new ApiError(0, "network_error"))
-          : Promise.resolve();
+        return failures >= 0 ? Promise.reject(new ApiError(0, "network_error")) : Promise.resolve();
       },
     });
     const view = await renderElement(<App api={api} initialPath={REPO_PATH} debounceMs={0} />);

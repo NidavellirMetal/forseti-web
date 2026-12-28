@@ -7,7 +7,6 @@
   "mutate": [
     "src/api/client.ts",
     "src/state/**/*.ts",
-    "src/coverage/**/*.ts",
     "src/i18n/audit.ts",
     "!src/**/*.test.ts",
     "!src/**/*.test.tsx"

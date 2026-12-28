@@ -170,8 +170,7 @@ void describe("createForsetiApi", () => {
     );
     await assert.rejects(
       () => api.listRepos(),
-      (err: unknown) =>
-        err instanceof ApiError && err.status === 0 && err.code === "network_error",
+      (err: unknown) => err instanceof ApiError && err.status === 0 && err.code === "network_error",
     );
 
     document.cookie = "forseti_csrf=doc-csrf";

@@ -25,7 +25,12 @@ function formatDiffChanges(
   formatPair: (b: string, a: string) => string,
 ): string {
   return fields
-    .map((field) => formatPair(formatScalar(before[field]), formatScalar(after[field])).replace(/^/, `${field}: `))
+    .map((field) =>
+      formatPair(formatScalar(before[field]), formatScalar(after[field])).replace(
+        /^/,
+        `${field}: `,
+      ),
+    )
     .join(" · ");
 }
 
@@ -37,8 +42,7 @@ function DiffSection({
   readonly onNavigate: (path: string) => void;
 }): ReactNode {
   const { t } = useTranslation();
-  const isEmpty =
-    diff.added.length === 0 && diff.removed.length === 0 && diff.changed.length === 0;
+  const isEmpty = diff.added.length === 0 && diff.removed.length === 0 && diff.changed.length === 0;
   if (isEmpty) {
     return (
       <p className="muted" data-testid="diff-empty">
@@ -127,7 +131,10 @@ function RepoDiffCard({
     setBaselineId(previous?.id ?? 0);
   }, [latest?.id, previous?.id]);
 
-  const loadDiff = useCallback(() => api.diffReports(targetId, baselineId), [api, targetId, baselineId]);
+  const loadDiff = useCallback(
+    () => api.diffReports(targetId, baselineId),
+    [api, targetId, baselineId],
+  );
   const { data: diff, errorCode } = useAsyncData(loadDiff);
 
   return (
@@ -247,9 +254,7 @@ export function RepoDetailPage({
                 <td>{report.deviation_count}</td>
                 <td>
                   <span
-                    className={
-                      report.findings_count > 0 ? "badge badge-danger" : "badge badge-ok"
-                    }
+                    className={report.findings_count > 0 ? "badge badge-danger" : "badge badge-ok"}
                   >
                     {report.findings_count}
                   </span>

@@ -17,23 +17,13 @@ permissions: {}
 
 jobs:
   mutation:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30 # CI-003
     permissions:
       contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: "24"
-          cache: npm
-          cache-dependency-path: package-lock.json
-
-      - name: Run StrykerJS mutation suite
-        run: |
-          set -euo pipefail
-          npm ci
-          npm run test:mutation
+    uses: pirlruc/nodedevops/.github/workflows/node-mutation.yml@1a9ec968f5df5572ad839592a792e703b1f1d4de # 1.11.0
+    with:
+      devops_ref: 1a9ec968f5df5572ad839592a792e703b1f1d4de
+      node_version: "24"
+      mutation_command: npm run test:mutation
+      timeout_minutes: 30
+    secrets:
+      guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}

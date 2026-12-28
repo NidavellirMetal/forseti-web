@@ -144,7 +144,14 @@ void describe("load more", () => {
   });
 
   void it("shows an item once when two pages overlap", () => {
-    const merged = mergeCursorPage([{ id: 1 }, { id: 2 }], "c", [{ id: 2 }, { id: 3 }], null, null, null);
+    const merged = mergeCursorPage(
+      [{ id: 1 }, { id: 2 }],
+      "c",
+      [{ id: 2 }, { id: 3 }],
+      null,
+      null,
+      null,
+    );
     assert.deepEqual(
       merged.items.map((item) => item.id),
       [1, 2, 3],
@@ -264,7 +271,9 @@ void describe("deviation tabs", () => {
       <DeviationsPage api={makeApi()} today={FIXED_TODAY} debounceMs={0} onNavigate={noop} />,
     );
     const selected = () =>
-      view.container.querySelector('[role="tab"][aria-selected="true"]')?.getAttribute("data-testid");
+      view.container
+        .querySelector('[role="tab"][aria-selected="true"]')
+        ?.getAttribute("data-testid");
     const all = byTestId(view.container, "tab-all");
     await press(all, "ArrowRight");
     assert.equal(selected(), "tab-review-expired");

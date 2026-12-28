@@ -273,7 +273,10 @@ export function makeApi(overrides: Partial<ForsetiApi> = {}): ForsetiApi {
     login: () => Promise.resolve(ADMIN_USER),
     logout: () => Promise.resolve(),
     listVersions: () => Promise.resolve(VERSIONS),
-    listPacks: () => Promise.resolve([{ dir: "python", kind: "language", languages: ["python"], prefix: "PY", title: "Python" }]),
+    listPacks: () =>
+      Promise.resolve([
+        { dir: "python", kind: "language", languages: ["python"], prefix: "PY", title: "Python" },
+      ]),
     listCategories: () => Promise.resolve([{ token: "testing", label: "Testing" }]),
     searchGuardrails: (p): Promise<GuardrailSearchPage> =>
       Promise.resolve({

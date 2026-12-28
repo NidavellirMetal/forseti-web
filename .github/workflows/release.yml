@@ -4,7 +4,7 @@ name: release
 on:
   push:
     tags:
-      - "v[0-9]*.[0-9]*.[0-9]*"
+      - "v*"
 
 # CI-002
 concurrency:
@@ -15,43 +15,18 @@ concurrency:
 permissions: {}
 
 jobs:
+  # REL-VER-003: the tag is the version in package.json. Two builds give the same tarball.
   prepare:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10 # CI-003
     permissions:
       contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: "24"
-          package-manager-cache: false
-
-      - name: Check that the tag matches package.json
-        run: |
-          set -euo pipefail
-          VERSION="$(node -p 'require("./package.json").version')"
-          if [ "${GITHUB_REF_NAME}" != "v${VERSION}" ]; then
-            echo "::error::tag ${GITHUB_REF_NAME} does not match package.json version ${VERSION}"
-            exit 1
-          fi
-
-      - name: Build and package deterministic SPA tarball
-        run: |
-          set -euo pipefail
-          npm ci
-          npm run build
-          tar --sort=name --mtime='@0' --owner=0 --group=0 --numeric-owner -C dist -czf forseti-web-dist.tar.gz .
-
-      - name: Upload SPA tarball for release signing and provenance attestation
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: release-assets
-          path: forseti-web-dist.tar.gz
-          retention-days: 1 # CI-041
+    uses: pirlruc/nodedevops/.github/workflows/node-dist.yml@1a9ec968f5df5572ad839592a792e703b1f1d4de # 1.11.0
+    with:
+      devops_ref: 1a9ec968f5df5572ad839592a792e703b1f1d4de
+      node_version: "24"
+      build_command: npm run build
+      file_name: forseti-web-dist.tar.gz
+      check_tag_version: true
+      verify_reproducible: true
 
   release-sign:
     needs: [prepare]
@@ -59,9 +34,10 @@ jobs:
       contents: write
       id-token: write # CI-038: keyless cosign + provenance attestation
       attestations: write
-    uses: pirlruc/commondevops/.github/workflows/common-release-sign.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
+    uses: pirlruc/commondevops/.github/workflows/common-release-sign.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
       tag: ${{ github.ref_name }}
       release_artifact: release-assets
       release_files: forseti-web-dist.tar.gz
+      generate_sbom: true
       sign: true

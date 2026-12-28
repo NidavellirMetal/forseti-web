@@ -21,106 +21,69 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     permissions:
       contents: read
-      actions: write
-      packages: read
-      pull-requests: write
-    uses: pirlruc/nodedevops/.github/workflows/node-quality.yml@7b21c748677de117970eaf8dfdc06b0c2c7fcc48 # 1.4.0
+    uses: pirlruc/nodedevops/.github/workflows/node-quality.yml@1a9ec968f5df5572ad839592a792e703b1f1d4de # 1.11.0
     with:
-      devops_ref: 7b21c748677de117970eaf8dfdc06b0c2c7fcc48
+      devops_ref: 1a9ec968f5df5572ad839592a792e703b1f1d4de
       node_version: "24"
+      format_command: npm run format
       lint_command: npm run lint
       typecheck_command: npm run typecheck
+      strict_tsconfigs: tsconfig.json
+      run_knip: true
+      i18n_command: npm run i18n
       test_command: npm run test:coverage
+      coverage_report: coverage/lcov.info
       build_command: npm run build
-      statement_coverage: 95
-      branch_coverage: 95
+      bundle_budget_command: npm run budget
+    secrets:
+      # The floors and the complexity limit come from the node profile at the docs/guardrails pin.
+      guardrails_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
 
+  # NODE-TEST-004, WEB-A11Y-001, WEB-TEST-002: the built page, served by the API image in api.lock.
   e2e:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25 # CI-003
     permissions:
       contents: read
       packages: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: "24"
-          cache: npm
-          cache-dependency-path: package-lock.json
-
-      - name: Build production SPA bundle
-        run: |
-          set -euo pipefail
-          npm ci
-          npm run build
-
-      - name: Log in to GHCR
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Pull API image from api.lock
-        id: api_image
-        run: |
-          set -euo pipefail
-          IMAGE="$(node -e 'const l=JSON.parse(require("node:fs").readFileSync("api.lock","utf8")); process.stdout.write(l.image || "");')"
-          test -n "${IMAGE}"
-          docker pull "${IMAGE}"
-          echo "image=${IMAGE}" >> "${GITHUB_OUTPUT}"
-
-      - name: Start E2E Compose stack and seed synthetic data
-        env:
-          FORSETI_API_IMAGE: ${{ steps.api_image.outputs.image }}
-        run: |
-          set -euo pipefail
-          E2E_DB_PASS="$(openssl rand -hex 16)"
-          POSTGRES_PASSWORD="${E2E_DB_PASS}"
-          FORSETI_SESSION_SECRET="$(openssl rand -hex 32)"
-          export E2E_DB_PASS POSTGRES_PASSWORD FORSETI_SESSION_SECRET
-          docker compose -f compose.e2e.yaml --project-name forseti-e2e up -d --build --wait
-          docker compose -f compose.e2e.yaml --project-name forseti-e2e exec -T api \
-            forseti create-admin --username admin --display-name "E2E Admin" --password forseti-e2e-password-123
-          node e2e/seed-e2e.mjs
-
-      - name: Run Playwright E2E suite (NODE-TEST-004)
-        run: |
-          set -euo pipefail
-          docker run --rm --network host \
-            -e CI=true \
-            -e FORSETI_E2E_URL=http://127.0.0.1:8090 \
-            -v "${PWD}:/work" -w /work \
-            mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe \
-            npx playwright test
-
-      - name: Tear down E2E stack
-        if: always()
-        run: docker compose -f compose.e2e.yaml --project-name forseti-e2e down -v || true
+    uses: pirlruc/nodedevops/.github/workflows/node-e2e.yml@1a9ec968f5df5572ad839592a792e703b1f1d4de # 1.11.0
+    with:
+      devops_ref: 1a9ec968f5df5572ad839592a792e703b1f1d4de
+      node_version: "24"
+      playwright_image: mcr.microsoft.com/playwright:v1.66.0-noble@sha256:34fd38488e4367bb217f88795119f8f07eb2822ee8684d7f24d3430945319bbe
+      base_url: http://127.0.0.1:8090
+      compose_files: compose.e2e.yaml
+      build_command: npm run build
+      prepare_command: bash e2e/prepare.sh
+      seed_command: bash e2e/seed.sh
+      test_env: FORSETI_E2E_PASS
+      storage_state: .auth/session.json
+      run_axe: true
+      axe_pages: >-
+        /guardrails
+        /guardrails/PY-TEST-002
+        /repos
+        /repos/pirlruc/demo-consumer
+        /deviations
+        /admin/import
 
   container-iac:
     permissions:
       contents: read
       actions: read
       security-events: write
-    uses: pirlruc/containerdevops/.github/workflows/container-iac.yml@0932e93c135aff3a2fc90c358cd45a8cdbc13f4a # 6.17.1
+    uses: pirlruc/containerdevops/.github/workflows/container-iac.yml@ddad4e921bbc52089d9b18ca6f1886cf6a3065ef # 6.27.0
     with:
       compose_files: compose.e2e.yaml
       blocking: true
-      scripts_ref: 0932e93c135aff3a2fc90c358cd45a8cdbc13f4a
+      scripts_ref: ddad4e921bbc52089d9b18ca6f1886cf6a3065ef
 
   docs:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-doc-verify.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
+    uses: pirlruc/commondevops/.github/workflows/common-doc-verify.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
       blocking: true
-      shell_scripts: scripts/*.sh
+      shell_scripts: scripts/*.sh e2e/*.sh
       ruff_paths: scripts/lint-doc-links.py scripts/validate-yaml.py
       yaml_files: >-
         .syft.yaml
@@ -130,32 +93,34 @@ jobs:
         docs/issues-sync-targets.yml
         .github/dependabot.yml
         .github/workflows/ci.yml
+        .github/workflows/guardrails-report.yml
         .github/workflows/release.yml
         .github/workflows/stryker.yml
         .github/workflows/scorecard.yml
       run_link_lint: true
+      pinned_link_lint: true
       run_hygiene: true
       hygiene_owners: pirlruc,NjordLabs,NidavellirMetal
       hygiene_allowed_repos: pirlruc/forseti-web,pirlruc/forseti-api,pirlruc/forseti-report-action,pirlruc/guardrails,pirlruc/github-scaffold,pirlruc/methodologies,pirlruc/*devops
-      scripts_ref: b42163fe5b4b922f545fb1811d0397ac1d70af08
+      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341
 
   pins:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-pins-verify.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
+    uses: pirlruc/commondevops/.github/workflows/common-pins-verify.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
       pin_script: scripts/check-submodule-pins.sh
-      scripts_ref: b42163fe5b4b922f545fb1811d0397ac1d70af08
+      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341
 
   secrets-sast:
     if: github.event.pull_request.user.login != 'dependabot[bot]'
     permissions:
       contents: read
       packages: read
-    uses: pirlruc/commondevops/.github/workflows/common-secrets-sast.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
+    uses: pirlruc/commondevops/.github/workflows/common-secrets-sast.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
       blocking: true
-      scripts_ref: b42163fe5b4b922f545fb1811d0397ac1d70af08
+      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341
 
   supply-chain:
     if: github.event.pull_request.user.login != 'dependabot[bot]'
@@ -164,17 +129,18 @@ jobs:
       contents: read
       packages: read
       security-events: write
-    uses: pirlruc/commondevops/.github/workflows/common-supply-chain.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
+    uses: pirlruc/commondevops/.github/workflows/common-supply-chain.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
       blocking: true
-      scripts_ref: b42163fe5b4b922f545fb1811d0397ac1d70af08
+      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341
 
   suppressions:
     permissions:
       contents: read
-    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
+    uses: pirlruc/commondevops/.github/workflows/common-suppression-diff.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
-      scripts_ref: b42163fe5b4b922f545fb1811d0397ac1d70af08
+      pinned_script: true
+      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341
       blocking: true
 
   scaffold-verify:
@@ -182,10 +148,10 @@ jobs:
     permissions:
       contents: read
       issues: read
-    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
+    uses: pirlruc/commondevops/.github/workflows/common-scaffold-verify.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
       blocking: true
-      scripts_ref: b42163fe5b4b922f545fb1811d0397ac1d70af08
+      scripts_ref: f7932e71ccde0323e83423dc58a2633d8d1a6341
     secrets:
       packs_token: ${{ secrets.GUARDRAILS_READ_TOKEN }}
 
@@ -194,7 +160,7 @@ jobs:
       actions: read
       contents: read
       security-events: write
-    uses: pirlruc/commondevops/.github/workflows/common-codeql.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
+    uses: pirlruc/commondevops/.github/workflows/common-codeql.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
       languages: javascript-typescript,actions
 
@@ -202,7 +168,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    uses: pirlruc/commondevops/.github/workflows/common-dependency-review.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
+    uses: pirlruc/commondevops/.github/workflows/common-dependency-review.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
 
   required:
     if: always()
@@ -219,6 +185,6 @@ jobs:
       - codeql
       - dependency-review
     permissions: {}
-    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@b42163fe5b4b922f545fb1811d0397ac1d70af08 # v6.20.1
+    uses: pirlruc/commondevops/.github/workflows/common-required-jobs.yml@f7932e71ccde0323e83423dc58a2633d8d1a6341 # v6.33.0
     with:
       results: ${{ toJSON(needs) }}

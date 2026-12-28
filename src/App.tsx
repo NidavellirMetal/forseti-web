@@ -61,12 +61,7 @@ function renderAuthedPage(
   }
   if (route.page === "repoDetail") {
     return (
-      <RepoDetailPage
-        api={api}
-        owner={route.owner}
-        name={route.name}
-        onNavigate={onNavigate}
-      />
+      <RepoDetailPage api={api} owner={route.owner} name={route.name} onNavigate={onNavigate} />
     );
   }
   if (route.page === "deviations") {
@@ -116,7 +111,10 @@ function titleForRoute(route: AppRoute, t: ReturnType<typeof useTranslation>["t"
   return t("app.titles.guardrails");
 }
 
-function isAuthUnavailable(overrideUser: UserView | null | undefined, errorCode: string | null): boolean {
+function isAuthUnavailable(
+  overrideUser: UserView | null | undefined,
+  errorCode: string | null,
+): boolean {
   return overrideUser === undefined && errorCode !== null && errorCode !== "unauthenticated";
 }
 
@@ -211,7 +209,10 @@ export function App({
   const authUnavailable = isAuthUnavailable(overrideUser, meRes.errorCode);
 
   useEffect(() => {
-    document.title = titleForRoute(user === null && !authUnavailable ? { page: "login" } : route, t);
+    document.title = titleForRoute(
+      user === null && !authUnavailable ? { page: "login" } : route,
+      t,
+    );
   }, [authUnavailable, route, t, user]);
 
   useEffect(() => {

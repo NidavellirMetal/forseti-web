@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { flattenNamespace, i18nProblems, missingErrorCodes, pluralGaps, unusedKeys } from "./audit.ts";
+import {
+  flattenNamespace,
+  i18nProblems,
+  missingErrorCodes,
+  pluralGaps,
+  unusedKeys,
+} from "./audit.ts";
 import { API_ERROR_CODES } from "./errorCodes.ts";
 import { ensureI18n, translateError } from "./index.ts";
 
@@ -27,10 +33,7 @@ void describe("i18n audit", () => {
       { ns: "other", key: "unused_key", value: "Unused" },
       { ns: "errors", key: "not_found", value: "Missing" },
     ];
-    assert.deepEqual(pluralGaps(leaves), [
-      "plural common:orphan_one",
-      "plural common:count_other",
-    ]);
+    assert.deepEqual(pluralGaps(leaves), ["plural common:orphan_one", "plural common:count_other"]);
     assert.deepEqual(unusedKeys(leaves, 't("used"); t("other:qualified");'), [
       "unused common:orphan_one",
       "unused common:count_other",

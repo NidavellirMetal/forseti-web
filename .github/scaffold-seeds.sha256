@@ -10,3 +10,4 @@ d8e397af03b5b032f21d0aa967086f0c78b33c87b76f2e9898ae0a144df7de02  .cursor/mcp.js
 f34ec4eecc8fd1c47d6a8ee79532d52c45984f8376a1e32b02a24efa33eacca7  .cursor/skills/verified-delivery
 4a5b282a82a293a89efe7f12a2c5cdc49b15ac739886ae49fa97494807a1ad89  .cursor/skills/show-me-your-work
 40f574d0ab091dd4481a03fa29de24bb17c25f6f4f72a66ea129a7d9183235f1  .cursor/skills/statechart
+4cc22b9f5a84c4fcd997685cc20127acc1a63c502a5bb4fc5741619573c2c5fd  .github/workflows/guardrails-report.yml

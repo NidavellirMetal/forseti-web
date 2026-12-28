@@ -2,13 +2,7 @@ import type { MouseEvent, ReactNode } from "react";
 
 /** Return true when a click uses modifier keys or a non-primary mouse button. */
 function isModifiedClick(event: MouseEvent<HTMLAnchorElement>): boolean {
-  return (
-    event.metaKey ||
-    event.ctrlKey ||
-    event.shiftKey ||
-    event.altKey ||
-    event.button !== 0
-  );
+  return event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0;
 }
 
 /** SPA-aware anchor that preserves native browser behavior for modified clicks. */

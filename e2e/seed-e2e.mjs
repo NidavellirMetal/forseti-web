@@ -3,10 +3,10 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 
-const API_URL = process.env.FORSETI_E2E_URL ?? "http://127.0.0.1:8090";
+const API_URL = process.env.BASE_URL ?? "http://127.0.0.1:8090";
 const JWKS_URL = process.env.FORSETI_JWKS_MINT_URL ?? "http://127.0.0.1:9099/mint";
 const ADMIN_USER = process.env.FORSETI_E2E_USER ?? "admin";
-const ADMIN_PASS = process.env.FORSETI_E2E_PASS ?? "forseti-e2e-password-123";
+const ADMIN_PASS = process.env.FORSETI_E2E_PASS ?? "";
 
 function extractCookie(setCookies, name) {
   for (const header of setCookies) {
@@ -79,9 +79,7 @@ async function postReport(tag, sha, deviations) {
       path: "docs/guardrails",
     },
     deviations,
-    deviations_file_sha256: createHash("sha256")
-      .update(JSON.stringify(deviations))
-      .digest("hex"),
+    deviations_file_sha256: createHash("sha256").update(JSON.stringify(deviations)).digest("hex"),
   };
   const res = await fetch(`${API_URL}/api/v1/reports`, {
     method: "POST",
