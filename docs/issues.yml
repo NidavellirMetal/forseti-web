@@ -1,4 +1,4 @@
-# Authored backlog for pirlruc/forseti-web.
+# Authored backlog for NidavellirMetal/forseti-web.
 #
 # Schema: https://github.com/pirlruc/github-scaffold/blob/1.23.0/docs/issues-schema.md
 # Methodology: https://github.com/pirlruc/methodologies/tree/1.19.0/github-issue-adr
@@ -463,6 +463,7 @@ milestones:
           - SC-SIGN-001
         tasks:
           - id: FRW-MOVE-001-T1
+            status: done
             title: Change the owner and let the workflows follow the visibility
             instructions:
               files:
@@ -489,6 +490,7 @@ milestones:
               - CI-046
               - SC-PROV-001
           - id: FRW-MOVE-001-T3
+            status: done
             title: Use the API image of the new owner
             instructions:
               files:
