@@ -2,7 +2,7 @@
 # Starts PostgreSQL 18, an ephemeral RSA-2048 JWKS sidecar, and forseti-api in FORSETI_ENV=test.
 services:
   db:
-    image: postgres:18-alpine@sha256:4239b4eefbca93fc6c8acc998198c6fdccfdf74d1c05f4aebf882998bdc01411
+    image: postgres:19-alpine@sha256:6b82e2d3451fb17269ec8993e3aaad8e02f8d729c8c207a0a3cb83a3e938b6b8
     restart: "no"
     user: "70:70"
     mem_limit: 512m
@@ -25,7 +25,7 @@ services:
       retries: 20
 
   jwks:
-    image: node:24-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f
+    image: node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
     restart: "no"
     mem_limit: 128m
     pids_limit: 64
