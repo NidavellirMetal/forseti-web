@@ -41,3 +41,5 @@ jobs:
       release_files: forseti-web-dist.tar.gz
       generate_sbom: true
       sign: true
+      # GitHub attests a private repository only on the Enterprise plan.
+      attest: ${{ !github.event.repository.private }}

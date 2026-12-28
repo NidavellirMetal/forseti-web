@@ -406,3 +406,67 @@ milestones:
               - A search for the old licence finds only third-party notices
             guardrail_refs:
               - SC-LIC-001
+      - id: FRW-MOVE-001
+        title: Move the app to NidavellirMetal and prepare it to be private
+        decision: >-
+          In the context of a proprietary app, facing a public repository of a
+          personal account, we decided to move it to NidavellirMetal and to let
+          the features that need a public repository follow its visibility, to
+          achieve one pull request that is correct before and after the change,
+          accepting that a private release has no GitHub attestation.
+        overview:
+          problem: >-
+            The lock file, the documentation, and the workflows name the old
+            owner. CodeQL, dependency review, SARIF uploads, attestations, and
+            Scorecard fail or warn in a private repository of this plan.
+          goal: >-
+            The CI and a release are green in the new owner, first public and
+            then private.
+        acceptance_criteria:
+          - No reference to the old owner of this repository is left, except in the changelog, the closed issues, and the image path of the last public API release
+          - The CI run after the transfer is green
+          - The CI run after the change to private is green and has no warning about a missing feature
+          - Each guardrail that the plan cannot meet has an approved deviation
+        guardrail_refs:
+          - CI-046
+          - CI-053
+          - SC-PROV-001
+          - SC-SIGN-001
+        tasks:
+          - id: FRW-MOVE-001-T1
+            title: Change the owner and let the workflows follow the visibility
+            instructions:
+              files:
+                - .github/workflows/ci.yml
+                - .github/workflows/release.yml
+                - .github/workflows/guardrails-report.yml
+                - api.lock
+                - README.md
+            verification:
+              - bash scripts/check-ci-local.sh
+              - The CI run after the transfer is green
+            guardrail_refs:
+              - CI-053
+          - id: FRW-MOVE-001-T2
+            title: Record the plan limits and test the private repository
+            instructions:
+              files:
+                - docs/guardrail-deviations.yml
+            verification:
+              - The entries for CI-045, CI-046, and SC-PROV-001 have an approval and a review date
+              - A pull request in the private repository is green
+            guardrail_refs:
+              - CI-045
+              - CI-046
+              - SC-PROV-001
+          - id: FRW-MOVE-001-T3
+            title: Use the API image of the new owner
+            instructions:
+              files:
+                - api.lock
+                - compose.e2e.yaml
+                - e2e/Dockerfile.api
+            verification:
+              - The browser tests pull the image with the token of the workflow
+            guardrail_refs:
+              - SC-SIGN-002

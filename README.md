@@ -1,6 +1,6 @@
 # forseti-web
 
-Frontend Single Page Application for **Forseti** — the internal engineering guardrails catalog browser and tag-time deviation dashboard served by [`pirlruc/forseti-api`](https://github.com/pirlruc/forseti-api).
+Frontend Single Page Application for **Forseti** — the internal engineering guardrails catalog browser and tag-time deviation dashboard served by [`NidavellirMetal/forseti-api`](https://github.com/NidavellirMetal/forseti-api).
 
 ## Features
 
@@ -15,6 +15,7 @@ Requires Node.js 24+ (or Docker with `node:24-slim`).
 
 ```bash
 # Regenerate typed OpenAPI client from a local forseti-api checkout
+# (without it, the script downloads the public release that api.lock names)
 FORSETI_API_SPEC=../forseti-api/openapi.json npm run generate:api
 
 # Run full local CI parity (lint, typecheck, 95/95 coverage, bundle budget, Docker lint, Playwright E2E, axe)
@@ -23,7 +24,7 @@ bash scripts/check-ci-local.sh
 
 ## Release Artifacts
 
-Tagged releases (`vX.Y.Z`) publish a deterministic `forseti-web-dist.tar.gz` bundle accompanied by a `.sha256` checksum, Sigstore `.sigstore.json` bundle, GitHub SLSA build provenance attestation (`SC-SIGN-001`, `SC-PROV-001`), and SPDX and CycloneDX SBOMs.
+Tagged releases (`vX.Y.Z`) publish a deterministic `forseti-web-dist.tar.gz` bundle accompanied by a `.sha256` checksum, Sigstore `.sigstore.json` bundle, and SPDX and CycloneDX SBOMs (`SC-SIGN-001`). A release from a public repository also has a GitHub build provenance attestation (`SC-PROV-001`). The plan of a private repository does not include it.
 
 When this repository is private, a consumer needs a token to download a release: a fine-grained token with read access to the contents of this repository only. `forseti-api` reads it from the secret `FORSETI_WEB_READ_TOKEN` and passes it to its image build as a BuildKit secret. Never pass it as a build argument or an environment variable of an image, because both stay in the image.
 

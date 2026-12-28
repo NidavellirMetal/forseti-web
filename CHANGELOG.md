@@ -6,6 +6,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+### Changed
+
+- The repository moves to `NidavellirMetal/forseti-web`. Releases stay under the same tags.
+- CodeQL, dependency review, SARIF uploads, and attestations run only while the repository is public. The Scorecard workflow is removed, because it needs a public repository.
+
 ## [0.4.0] - 2026-12-28
 
 This version needs `forseti-api` v0.4.0 or later.
