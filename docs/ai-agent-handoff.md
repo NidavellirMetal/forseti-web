@@ -58,6 +58,7 @@ bash scripts/check-ci-local.sh
 
 ## Suggested next work
 
+- `FRW-FIX-001` and `FRW-FIX-002`: small open tasks from the review of 2026-12-24.
 - Move the repository to its new owner. The pull request with the owner changes waits for the transfer.
 - ESLint 9 has reached its end of life. Two plugins do not support ESLint 10 yet, and Dependabot ignores it until 2027-03-31.
 
