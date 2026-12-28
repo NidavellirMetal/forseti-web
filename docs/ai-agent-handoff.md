@@ -61,6 +61,7 @@ bash scripts/check-ci-local.sh
 
 ## Suggested next work
 
+- `FRW-FIX-001` and `FRW-FIX-002`: small open tasks from the review of 2026-12-24.
 - ESLint 9 has reached its end of life. Two plugins do not support ESLint 10 yet, and Dependabot ignores it until 2027-03-31.
 
 *Last updated: 2026-12-28 — owner references and workflows for the private repository.*
