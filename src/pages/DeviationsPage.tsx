@@ -3,9 +3,17 @@ import { useTranslation } from "react-i18next";
 
 import type { DeviationsPage as DeviationsResponse, ForsetiApi } from "../api/client.ts";
 import { AppLink } from "../components/AppLink.tsx";
+import { DataTable, type Column } from "../components/DataTable.tsx";
+import { EmptyState, ErrorAlert, Loading, Status } from "../components/Feedback.tsx";
 import { FindingBadges } from "../components/FindingBadges.tsx";
+import { GuardrailLink } from "../components/GuardrailLink.tsx";
+import { KpiStrip, type Kpi } from "../components/KpiStrip.tsx";
+import { LoadMore } from "../components/LoadMore.tsx";
+import { PageHeader } from "../components/PageHeader.tsx";
 import { Tabs } from "../components/Tabs.tsx";
-import { translateError, translateFinding } from "../i18n/index.ts";
+import { ValueChange } from "../components/ValueChange.tsx";
+import { translateFinding } from "../i18n/index.ts";
+import { repoPath } from "../state/paths.ts";
 import {
   deviationQueryForState,
   deviationsReducer,
@@ -16,16 +24,89 @@ import {
 } from "../state/reducer.ts";
 import { mergeCursorPage, useAsyncData, useCursorLoadMore } from "../state/useAsyncData.ts";
 
+// The two review findings are tabs, so they are no options of this filter.
 const FINDING_OPTIONS = [
   "unknown_id",
   "deprecated_id",
-  "review_expired",
-  "review_due_30d",
   "missing_epic",
   "threshold_mismatch",
 ] as const;
 
 const TABS_ID = "deviations";
+
+type DeviationRow = DeviationsResponse["items"][number];
+
+function DeviationsTable({
+  items,
+  onNavigate,
+}: {
+  readonly items: readonly DeviationRow[];
+  readonly onNavigate: (path: string) => void;
+}): ReactNode {
+  const { t } = useTranslation();
+  const columns: readonly Column<DeviationRow>[] = [
+    {
+      id: "repo",
+      header: t("detail.columns.repo"),
+      cell: (item) => (
+        <>
+          <AppLink href={repoPath(item.repo_full_name)} onNavigate={onNavigate}>
+            {item.repo_full_name}
+          </AppLink>
+          <span className="sub">{item.report_tag}</span>
+        </>
+      ),
+    },
+    {
+      id: "gid",
+      header: t("detail.columns.guardrail"),
+      cell: (item) => (
+        <>
+          <GuardrailLink gid={item.gid} findings={item.findings} onNavigate={onNavigate} />
+          <span className="sub">{item.key}</span>
+        </>
+      ),
+    },
+    {
+      id: "value",
+      header: t("detail.columns.change"),
+      cell: (item) => <ValueChange from={item.org_default} to={item.repo_value} />,
+    },
+    { id: "why", header: t("detail.columns.why"), cell: (item) => item.why },
+    {
+      id: "owner",
+      header: t("detail.columns.ownerEpic"),
+      cell: (item) => (
+        <>
+          {item.owner}
+          <span className="sub">{item.epic}</span>
+        </>
+      ),
+    },
+    {
+      id: "review",
+      header: t("detail.columns.review"),
+      cell: (item) => (
+        <>
+          <span className="date">{item.review}</span>
+          <FindingBadges findings={item.findings} />
+        </>
+      ),
+    },
+  ];
+  return (
+    <div className="panel">
+      <DataTable
+        label={t("deviations.title")}
+        columns={columns}
+        rows={items}
+        rowKey={(item) => item.id}
+        rowTestId={(item) => `deviation-row-${String(item.id)}`}
+        data-testid="deviations-table"
+      />
+    </div>
+  );
+}
 
 function DeviationsBody({
   loading,
@@ -38,7 +119,7 @@ function DeviationsBody({
 }: {
   readonly loading: boolean;
   readonly loadingMore: boolean;
-  readonly items: readonly DeviationsResponse["items"][number][];
+  readonly items: readonly DeviationRow[];
   readonly total: number | null;
   readonly nextCursor: string | null;
   readonly onNavigate: (path: string) => void;
@@ -46,88 +127,57 @@ function DeviationsBody({
 }): ReactNode {
   const { t } = useTranslation();
   return (
-    <>
-      {total !== null ? (
-        <p className="muted" data-testid="deviations-total">
-          {t("deviations.totalCount", { shown: items.length, total })}
-        </p>
+    <div aria-busy={loading}>
+      <Status>
+        {total === null ? null : (
+          <p className="muted" data-testid="deviations-total">
+            {t("deviations.totalCount", { shown: items.length, total })}
+          </p>
+        )}
+        {loading && total === null ? <Loading data-testid="deviations-loading" /> : null}
+      </Status>
+      {total === 0 ? (
+        <EmptyState title={t("deviations.empty")} data-testid="deviations-empty" />
       ) : null}
-      {loading ? (
-        <p role="status" aria-live="polite" data-testid="deviations-loading">
-          {t("app.loading")}
-        </p>
-      ) : null}
-      {!loading && items.length === 0 ? (
-        <p className="card" data-testid="deviations-empty">
-          {t("deviations.empty")}
-        </p>
-      ) : null}
-      {items.length > 0 ? (
-        <div className="card table-scroll">
-          <table className="data-table" data-testid="deviations-table">
-            <thead>
-              <tr>
-                <th>{t("detail.columns.repo")}</th>
-                <th>{t("detail.columns.tag")}</th>
-                <th>{t("detail.columns.guardrail")}</th>
-                <th>{t("detail.columns.key")}</th>
-                <th>{t("detail.columns.defaultValue")}</th>
-                <th>{t("detail.columns.value")}</th>
-                <th>{t("detail.columns.why")}</th>
-                <th>{t("detail.columns.owner")}</th>
-                <th>{t("detail.columns.epic")}</th>
-                <th>{t("detail.columns.review")}</th>
-                <th>{t("detail.columns.findings")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((item) => {
-                const repoHref = `/repos/${item.repo_full_name}`;
-                const ruleHref = `/guardrails/${encodeURIComponent(item.gid)}`;
-                return (
-                  <tr key={item.id} data-testid={`deviation-row-${String(item.id)}`}>
-                    <td>
-                      <AppLink href={repoHref} onNavigate={onNavigate}>
-                        {item.repo_full_name}
-                      </AppLink>
-                    </td>
-                    <td>{item.report_tag}</td>
-                    <td>
-                      <AppLink href={ruleHref} className="gid" onNavigate={onNavigate}>
-                        {item.gid}
-                      </AppLink>
-                    </td>
-                    <td>{item.key ?? ""}</td>
-                    <td>{item.org_default ?? ""}</td>
-                    <td>{item.repo_value ?? ""}</td>
-                    <td>{item.why}</td>
-                    <td>{item.owner}</td>
-                    <td>{item.epic}</td>
-                    <td>{item.review}</td>
-                    <td>
-                      <FindingBadges findings={item.findings} />
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      ) : null}
-      {nextCursor !== null ? (
-        <button
-          type="button"
-          data-testid="deviations-load-more"
-          disabled={loadingMore}
-          onClick={() => {
-            onLoadMore(nextCursor);
-          }}
-        >
-          {loadingMore ? t("deviations.loadingMore") : t("deviations.loadMore")}
-        </button>
-      ) : null}
-    </>
+      {items.length > 0 ? <DeviationsTable items={items} onNavigate={onNavigate} /> : null}
+      <LoadMore
+        cursor={nextCursor}
+        busy={loadingMore}
+        loading={loading}
+        onLoadMore={onLoadMore}
+        data-testid="deviations-load-more"
+      />
+    </div>
   );
+}
+
+const KPI_FINDINGS = [null, "review_expired", "review_due_30d", "unknown_id"] as const;
+
+/** Totals over all repositories. They do not follow the filters, so they stay comparable. */
+function DeviationKpis({ api }: { readonly api: ForsetiApi }): ReactNode {
+  const { t } = useTranslation();
+  const load = useCallback(
+    async (signal: AbortSignal) => {
+      const pages = await Promise.all(
+        KPI_FINDINGS.map((finding) => api.listDeviations({ finding, limit: 1 }, signal)),
+      );
+      return pages.map((page) => page.total);
+    },
+    [api],
+  );
+  const { data } = useAsyncData(load);
+  if (data === null) {
+    // The list below reports an error of the API. The totals are an extra.
+    return null;
+  }
+  const [open = 0, expired = 0, due = 0, unknown = 0] = data;
+  const items: readonly Kpi[] = [
+    { id: "open", label: t("deviations.kpiOpen"), value: open },
+    { id: "expired", label: t("deviations.tabExpired"), value: expired, level: "danger" },
+    { id: "due", label: t("deviations.tabDue30d"), value: due, level: "warn" },
+    { id: "unknown", label: t("deviations.kpiUnknown"), value: unknown, level: "danger" },
+  ];
+  return <KpiStrip data-testid="deviations-kpis" items={items} />;
 }
 
 function toDeviationSort(value: string): DeviationSort {
@@ -269,23 +319,6 @@ function useDeviationsSync(
   }, [tab, finding, repo, gid, sort, onSyncUrl]);
 }
 
-function ErrorBanner({
-  errorCode,
-  "data-testid": testId,
-}: {
-  readonly errorCode: string | null;
-  readonly "data-testid": string;
-}): ReactNode {
-  if (errorCode === null) {
-    return null;
-  }
-  return (
-    <div className="alert-error" role="alert" data-testid={testId}>
-      {translateError(errorCode)}
-    </div>
-  );
-}
-
 /** Filterable, cursor-paginated dashboard of active repository deviations. */
 export function DeviationsPage({
   api,
@@ -322,19 +355,21 @@ export function DeviationsPage({
   useDeviationsSync(tab, finding, debouncedRepo, debouncedGid, sort, onSyncUrl);
 
   const loadPage = useCallback(
-    () =>
+    (signal: AbortSignal) =>
       api.listDeviations(
         buildDeviationRequest(tab, finding, debouncedRepo, debouncedGid, sort, todayStamp, null),
+        signal,
       ),
     [api, tab, finding, debouncedRepo, debouncedGid, sort, todayStamp],
   );
-  const pageRes = useAsyncData(loadPage);
+  const pageRes = useAsyncData(loadPage, { keepPrevious: true });
   const pager = useCursorLoadMore(
     loadPage,
     state.seenCursors,
-    (cursor) =>
+    (cursor, signal) =>
       api.listDeviations(
         buildDeviationRequest(tab, finding, debouncedRepo, debouncedGid, sort, todayStamp, cursor),
+        signal,
       ),
     (cursor) => {
       dispatch({ type: "advanceCursor", nextCursor: cursor });
@@ -360,7 +395,12 @@ export function DeviationsPage({
 
   return (
     <section>
-      <h1 data-testid="deviations-heading">{t("deviations.title")}</h1>
+      <PageHeader
+        title={t("deviations.title")}
+        intro={t("deviations.intro")}
+        data-testid="deviations-heading"
+      />
+      <DeviationKpis api={api} />
       <Tabs
         idPrefix={TABS_ID}
         tabs={tabs}
@@ -387,7 +427,11 @@ export function DeviationsPage({
             dispatch({ type: "setSort", value });
           }}
         />
-        <ErrorBanner errorCode={merged.errorCode} data-testid="deviations-error" />
+        <ErrorAlert
+          errorCode={merged.errorCode}
+          onRetry={pageRes.reload}
+          data-testid="deviations-error"
+        />
         <DeviationsBody
           loading={pageRes.loading}
           loadingMore={pager.loadingMore}

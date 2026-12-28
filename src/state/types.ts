@@ -60,4 +60,21 @@ export type AppRoute =
   | { readonly page: "repos" }
   | { readonly page: "repoDetail"; readonly owner: string; readonly name: string }
   | { readonly page: "deviations" }
-  | { readonly page: "adminImport" };
+  | { readonly page: "adminImport" }
+  | { readonly page: "notFound" };
+
+/** Sort order of the repository list. */
+export type RepoSort = "name" | "deviations" | "findings" | "recent";
+
+/** Filter and sort order of the repository list. */
+export interface ReposState {
+  readonly q: string;
+  readonly sort: RepoSort;
+}
+
+/** Open report and compared reports of one repository. Null means the default. */
+export interface RepoDetailState {
+  readonly report: number | null;
+  readonly base: number | null;
+  readonly target: number | null;
+}

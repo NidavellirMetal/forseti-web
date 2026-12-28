@@ -6,6 +6,7 @@ export const API_ERROR_CODES = [
   "locked",
   "disabled",
   "csrf_invalid",
+  "forbidden",
   "rate_limited",
   "body_too_large",
   "missing_token",

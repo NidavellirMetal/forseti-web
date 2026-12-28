@@ -6,8 +6,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-28
+
+This version needs `forseti-api` v0.4.0 or later.
+
 ### Added
 
+- A new design with an icon: scales in a shield, for the Norse god who settles disputes. It has a light and a dark theme, a side rail on a wide screen, and rows that become blocks on a narrow one.
+- Totals above the deviations and the repositories.
+- A button that copies a guardrail ID, code spans in rule texts, and first steps on empty pages.
+- The report view shows the finding, the owner, the epic, the default, and the reason of each deviation.
+- The address holds the repository filter, the open report, and the compared reports. Older reports load on demand.
+- The bundle contains the license texts of its third-party packages in `licenses.md`.
+- The browser tests check the login page and the report view with axe, every page at 320 pixels, the console, and the content security policy.
 - Prettier formats the sources, and CI checks the format (`NODE-RUN-002`).
 - Each release carries an SPDX and a CycloneDX SBOM, and the release job builds the bundle twice and compares the checksums.
 - CI checks every page behind the login with axe in the light and the dark theme (`WEB-A11Y-001`).
@@ -15,6 +26,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- **License:** this version and later ones are proprietary. Releases up to v0.3.0 stay under the MIT License.
+- The API supplies the link to the source of a rule. The page shows no link when the API has none.
+- The import page and its link are only for accounts with the `admin` role.
+- The line coverage counts every line of a module. Node took the first JSX element as the start of a file and reported the lines above it as not run.
 - CI uses the shared `node-e2e`, `node-mutation`, and `node-dist` workflows of nodedevops 1.11.0. The copies, and the script that converted the coverage report, are gone.
 - Guardrails 1.23.0, github-scaffold 1.23.0, commondevops v6.33.0, and containerdevops 6.27.0.
 - Update npm packages (i18next 27.2.12, jsdom, knip, tsx) and Playwright to 1.66.0 with its matching browser image.
@@ -22,6 +37,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Fixed
 
+- A newer search, a page change, or a closed view cancels the running request. A cancelled request is no error.
+- An expired session leads to the login page once, says why, and returns to the same page after sign-in.
+- An unknown address shows that the page does not exist, not the catalog.
+- Going back from a rule keeps the search and the filters of the catalog.
+- A review finding selects its tab, so a tab and a filter cannot contradict each other.
+- Links from reports and comparisons open the rule in the catalog version of the report. An ID that the catalog does not know has no link.
+- Two changes of one guardrail with the same key both show in a comparison.
+- The focus and the page title follow a page change. Errors that a retry can solve have a button for it.
+- The deviation filters say that they match the exact repository and guardrail ID.
 - In the dark theme, buttons, the selected tab, and red labels have enough contrast.
 - The E2E API image defaults to the digest in `api.lock`, not to an unpinned local tag. A test keeps the copies equal.
 - The scheduled Scorecard workflow starts. GitHub rejected it, because the caller did not match the reusable workflow. The local checks now compare every caller with its pinned workflow.

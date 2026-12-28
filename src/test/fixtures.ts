@@ -19,7 +19,11 @@ export const ADMIN_USER: UserView = {
   id: "00000000-0000-0000-0000-000000000001",
   username: "admin",
   display_name: "Admin",
+  role: "admin",
 };
+
+/** Synthetic test data. */
+export const VIEWER_USER: UserView = { ...ADMIN_USER, username: "viewer", role: "viewer" };
 
 const VERSIONS: readonly GuardrailVersionItem[] = [
   {
@@ -56,6 +60,7 @@ export const RULE_ITEM = {
   deprecated: false,
   source_path: "python/guardrails.md",
   source_line: 12,
+  source_url: "https://example.test/blob/0.0.0-synthetic/python/guardrails.md#L12",
   rank: 0.9,
 };
 
@@ -119,38 +124,43 @@ export const DEMO_REPO: RepoSummary = {
 /** Synthetic test data. */
 export const REPO_DETAIL: RepoDetailResponse = {
   repo: DEMO_REPO,
-  reports: [
-    {
-      id: 2,
-      repo_full_name: "pirlruc/demo",
-      tag: "v0.2.0",
-      sha: "b".repeat(40),
-      ref: "refs/tags/v0.2.0",
-      workflow_ref: "pirlruc/demo/.github/workflows/release.yml@refs/tags/v0.2.0",
-      run_id: "20",
-      run_attempt: "1",
-      guardrails_commit: "1".repeat(40),
-      status: "accepted",
-      received_at: "2026-12-08T00:00:00Z",
-      deviation_count: 1,
-      findings_count: 1,
-    },
-    {
-      id: 1,
-      repo_full_name: "pirlruc/demo",
-      tag: "v0.1.0",
-      sha: "a".repeat(40),
-      ref: "refs/tags/v0.1.0",
-      workflow_ref: "pirlruc/demo/.github/workflows/release.yml@refs/tags/v0.1.0",
-      run_id: "10",
-      run_attempt: "1",
-      guardrails_commit: null,
-      status: "pending_version",
-      received_at: "2026-12-07T00:00:00Z",
-      deviation_count: 1,
-      findings_count: 0,
-    },
-  ],
+  reports: {
+    next_cursor: null,
+    items: [
+      {
+        id: 2,
+        repo_full_name: "pirlruc/demo",
+        tag: "v0.2.0",
+        sha: "b".repeat(40),
+        ref: "refs/tags/v0.2.0",
+        workflow_ref: "pirlruc/demo/.github/workflows/release.yml@refs/tags/v0.2.0",
+        run_id: "20",
+        run_attempt: "1",
+        guardrails_commit: "1".repeat(40),
+        guardrails_version_tag: "0.0.0-synthetic",
+        status: "accepted",
+        received_at: "2026-12-08T00:00:00Z",
+        deviation_count: 1,
+        findings_count: 1,
+      },
+      {
+        id: 1,
+        repo_full_name: "pirlruc/demo",
+        tag: "v0.1.0",
+        sha: "a".repeat(40),
+        ref: "refs/tags/v0.1.0",
+        workflow_ref: "pirlruc/demo/.github/workflows/release.yml@refs/tags/v0.1.0",
+        run_id: "10",
+        run_attempt: "1",
+        guardrails_commit: null,
+        guardrails_version_tag: null,
+        status: "pending_version",
+        received_at: "2026-12-07T00:00:00Z",
+        deviation_count: 1,
+        findings_count: 0,
+      },
+    ],
+  },
 };
 
 /** Synthetic test data. */
@@ -289,6 +299,7 @@ export function makeApi(overrides: Partial<ForsetiApi> = {}): ForsetiApi {
     getGuardrail: () => Promise.resolve(DETAIL_DATA),
     listRepos: () => Promise.resolve([DEMO_REPO]),
     getRepo: () => Promise.resolve(REPO_DETAIL),
+    listReports: () => Promise.resolve({ items: [], next_cursor: null }),
     getReportDetail: (id) =>
       Promise.resolve({
         id,

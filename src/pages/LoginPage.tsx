@@ -1,16 +1,19 @@
-import { useState, type ReactNode, type SyntheticEvent } from "react";
+import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { ForsetiApi, UserView } from "../api/client.ts";
-import { translateError } from "../i18n/index.ts";
+import { ErrorAlert } from "../components/Feedback.tsx";
+import { Logo } from "../components/Logo.tsx";
 import { errorCodeOf } from "../state/useAsyncData.ts";
 
 /** Username and password sign-in form for interactive Forseti sessions. */
 export function LoginPage({
   api,
+  sessionExpired = false,
   onAuthenticated,
 }: {
   readonly api: ForsetiApi;
+  readonly sessionExpired?: boolean;
   readonly onAuthenticated: (user: UserView) => void;
 }): ReactNode {
   const { t } = useTranslation();
@@ -18,6 +21,11 @@ export function LoginPage({
   const [password, setPassword] = useState("");
   const [errorCode, setErrorCode] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const usernameRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    usernameRef.current?.focus();
+  }, []);
 
   async function handleSubmit(event: SyntheticEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
@@ -34,19 +42,22 @@ export function LoginPage({
   }
 
   return (
-    <main className="container login-shell">
-      <section className="card">
+    <main className="login-shell">
+      <section className="panel login-card">
+        <Logo />
         <h1 data-testid="login-heading">{t("login.title")}</h1>
         <p className="muted">{t("login.subtitle")}</p>
-        {errorCode !== null ? (
-          <div className="alert-error" role="alert" data-testid="login-error">
-            {translateError(errorCode)}
-          </div>
+        {sessionExpired ? (
+          <p className="alert alert-warn" role="status" data-testid="login-expired">
+            {t("login.expired")}
+          </p>
         ) : null}
-        <form onSubmit={(e) => void handleSubmit(e)}>
+        <ErrorAlert errorCode={errorCode} data-testid="login-error" />
+        <form className="stack" onSubmit={(e) => void handleSubmit(e)}>
           <div className="field">
             <label htmlFor="login-username">{t("login.username")}</label>
             <input
+              ref={usernameRef}
               id="login-username"
               name="username"
               type="text"

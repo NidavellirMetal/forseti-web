@@ -67,7 +67,7 @@ export function Tabs<Id extends string>({
               aria-selected={active}
               aria-controls={panelId}
               tabIndex={active ? 0 : -1}
-              className={active ? "tab-btn active" : "tab-btn"}
+              className="tab-btn"
               data-testid={tab.testId}
               onClick={() => {
                 onSelect(tab.id);

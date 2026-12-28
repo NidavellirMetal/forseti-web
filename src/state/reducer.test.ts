@@ -7,7 +7,6 @@ import {
   deviationQueryForState,
   deviationsReducer,
   formatIsoDate,
-  guardrailSourceUrl,
   guardrailsReducer,
   INITIAL_DEVIATIONS_STATE,
   INITIAL_GUARDRAILS_STATE,
@@ -124,7 +123,7 @@ void describe("guardrailsReducer and URL query properties (NODE-TEST-006 / APP-P
   });
 });
 
-void describe("deviationsReducer, route parsing, and source URLs", () => {
+void describe("deviationsReducer, and route parsing", () => {
   void it("computes review_before dates and resets pagination on tab/finding switches", () => {
     const today = new Date("2026-12-08T00:00:00Z");
     assert.equal(formatIsoDate(today), "2026-12-08");
@@ -168,7 +167,7 @@ void describe("deviationsReducer, route parsing, and source URLs", () => {
     });
   });
 
-  void it("parses all SPA routes and formats GitHub source permalinks", () => {
+  void it("parses all SPA routes", () => {
     assert.deepEqual(parseRoute("/login"), { page: "login" });
     assert.deepEqual(parseRoute("/guardrails"), { page: "guardrails" });
     assert.deepEqual(parseRoute("/"), { page: "guardrails" });
@@ -190,9 +189,5 @@ void describe("deviationsReducer, route parsing, and source URLs", () => {
     });
     assert.deepEqual(parseRoute("/deviations"), { page: "deviations" });
     assert.deepEqual(parseRoute("/admin/import"), { page: "adminImport" });
-    assert.equal(
-      guardrailSourceUrl("1.21.0", "/python/guardrails.md", 42),
-      "https://github.com/pirlruc/guardrails/blob/1.21.0/python/guardrails.md#L42",
-    );
   });
 });

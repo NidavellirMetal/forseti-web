@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { ApiError } from "../api/client.ts";
+import { ApiError, isAbortError } from "../api/client.ts";
 import { resolveNextCursor } from "./reducer.ts";
 
 /** Extract a localized error code string from an unknown rejection value. */
@@ -38,8 +38,14 @@ export interface AsyncDataState<T> {
   readonly reload: () => void;
 }
 
-/** Load an asynchronous resource with unmount-safe cancellation and reload trigger. */
-export function useAsyncData<T>(loader: () => Promise<T>): AsyncDataState<T> {
+/**
+ * Load an asynchronous resource. A new loader, a reload, or an unmount cancels the running request.
+ * With `keepPrevious`, the old data stays until the new data arrives.
+ */
+export function useAsyncData<T>(
+  loader: (signal: AbortSignal) => Promise<T>,
+  { keepPrevious = false }: { readonly keepPrevious?: boolean } = {},
+): AsyncDataState<T> {
   const [data, setData] = useState<T | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorCode, setErrorCode] = useState<string | null>(null);
@@ -50,28 +56,32 @@ export function useAsyncData<T>(loader: () => Promise<T>): AsyncDataState<T> {
   }, []);
 
   useEffect(() => {
-    let active = true;
-    setData(null);
+    const controller = new AbortController();
+    const { signal } = controller;
+    if (!keepPrevious) {
+      setData(null);
+    }
     setLoading(true);
     setErrorCode(null);
-    void loader()
-      .then((value) => {
-        if (active) {
+    loader(signal).then(
+      (value) => {
+        if (!signal.aborted) {
           setData(value);
           setLoading(false);
         }
-      })
-      .catch((err: unknown) => {
-        if (active) {
+      },
+      (err: unknown) => {
+        if (!signal.aborted && !isAbortError(err)) {
           setData(null);
           setErrorCode(errorCodeOf(err));
           setLoading(false);
         }
-      });
+      },
+    );
     return () => {
-      active = false;
+      controller.abort();
     };
-  }, [loader, tick]);
+  }, [loader, tick, keepPrevious]);
 
   return { data, loading, errorCode, reload };
 }
@@ -82,6 +92,7 @@ export function useCursorLoadMore<Item>(
   seenCursors: readonly string[],
   fetchPage: (
     cursor: string,
+    signal: AbortSignal,
   ) => Promise<{ readonly items: readonly Item[]; readonly next_cursor: string | null }>,
   onAdvance: (cursor: string) => void,
 ): {
@@ -95,7 +106,7 @@ export function useCursorLoadMore<Item>(
   const [extraCursor, setExtraCursor] = useState<string | null | undefined>(undefined);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loadMoreError, setLoadMoreError] = useState<string | null>(null);
-  const generation = useRef(0);
+  const running = useRef<AbortController | null>(null);
 
   useEffect(() => {
     setExtraItems([]);
@@ -103,8 +114,8 @@ export function useCursorLoadMore<Item>(
     setLoadMoreError(null);
     setLoadingMore(false);
     return () => {
-      // Requests started for the previous filters must not touch the new results.
-      generation.current += 1;
+      // A request for the previous filters must not touch the new results.
+      running.current?.abort();
     };
   }, [resetKey]);
 
@@ -112,12 +123,12 @@ export function useCursorLoadMore<Item>(
     if (loadingMore) {
       return;
     }
-    const startedIn = generation.current;
+    const { signal } = (running.current = new AbortController());
     setLoadingMore(true);
     setLoadMoreError(null);
     try {
-      const page = await fetchPage(cursor);
-      if (startedIn !== generation.current) {
+      const page = await fetchPage(cursor, signal);
+      if (signal.aborted) {
         return;
       }
       setExtraItems((prev) => [...prev, ...page.items]);
@@ -125,11 +136,11 @@ export function useCursorLoadMore<Item>(
       onAdvance(cursor);
       setExtraCursor(paged.cursor);
     } catch (err) {
-      if (startedIn === generation.current) {
+      if (!signal.aborted) {
         setLoadMoreError(errorCodeOf(err));
       }
     } finally {
-      if (startedIn === generation.current) {
+      if (!signal.aborted) {
         setLoadingMore(false);
       }
     }

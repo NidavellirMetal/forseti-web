@@ -463,10 +463,11 @@ export interface paths {
         };
         /**
          * Get Repos
-         * @description List all tracked repositories with latest tag and counts.
+         * @description List tracked repositories with latest tag and counts.
          *
          *     Args:
          *         request: Incoming authenticated session request.
+         *         params: Pagination parameters.
          *
          *     Returns:
          *         JSON list of RepoSummary objects.
@@ -523,6 +524,7 @@ export interface paths {
          *         owner: GitHub owner or organization.
          *         name: Repository name.
          *         request: Incoming authenticated session request.
+         *         params: Pagination parameters.
          *
          *     Returns:
          *         JSON list of ReportListItem or 404 problem.
@@ -753,6 +755,8 @@ export interface components {
             source_line: number;
             /** Source Path */
             source_path: string;
+            /** Source Url */
+            source_url?: string | null;
             /** Text */
             text: string;
             /** Version Tag */
@@ -789,6 +793,8 @@ export interface components {
             source_line: number;
             /** Source Path */
             source_path: string;
+            /** Source Url */
+            source_url?: string | null;
             /** Text */
             text: string;
             /** Version Tag */
@@ -1071,6 +1077,11 @@ export interface components {
             display_name: string;
             /** Id */
             id: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "admin" | "viewer";
             /** Username */
             username: string;
         };
@@ -1159,7 +1170,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Invalid CSRF token. */
+            /** @description Invalid CSRF token, or the account is not an admin. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1210,7 +1221,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Invalid CSRF token. */
+            /** @description Invalid CSRF token, or the account is not an admin. */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1805,7 +1816,10 @@ export interface operations {
     };
     get_repos_api_v1_repos_get: {
         parameters: {
-            query?: never;
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1815,6 +1829,8 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Pass it as `cursor` to read the next page. Absent on the last one. */
+                    "X-Next-Cursor"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -1828,6 +1844,15 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ValidationProblem"];
                 };
             };
         };
@@ -1875,7 +1900,10 @@ export interface operations {
     };
     get_repo_reports_api_v1_repos__owner___name__reports_get: {
         parameters: {
-            query?: never;
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+            };
             header?: never;
             path: {
                 owner: string;
@@ -1888,6 +1916,8 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Pass it as `cursor` to read the next page. Absent on the last one. */
+                    "X-Next-Cursor"?: string;
                     [name: string]: unknown;
                 };
                 content: {

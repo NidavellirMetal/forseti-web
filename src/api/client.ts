@@ -3,6 +3,7 @@
 import createClient from "openapi-fetch";
 
 import type { components, paths } from "../generated/schema.ts";
+import { resolveNextCursor } from "../state/reducer.ts";
 
 /** Authenticated user profile returned by `/api/v1/auth/me`. */
 export type UserView = components["schemas"]["UserView"];
@@ -23,13 +24,18 @@ export type GuardrailDetailResponse = components["schemas"]["GuardrailDetailResp
 /** Repository summary item. */
 export type RepoSummary = components["schemas"]["RepoSummary"];
 /** Repository report list row. */
-type ReportListItem = components["schemas"]["ReportListItem"];
+export type ReportListItem = components["schemas"]["ReportListItem"];
 /** Full report detail payload including deviations. */
 export type ReportDetailResponse = components["schemas"]["ReportDetail"];
-/** Combined repository detail and tag report timeline. */
+/** One page of the tag reports of a repository, newest first. */
+interface ReportsPage {
+  readonly items: readonly ReportListItem[];
+  readonly next_cursor: string | null;
+}
+/** Combined repository detail and the first page of its tag reports. */
 export interface RepoDetailResponse {
   readonly repo: RepoSummary;
-  readonly reports: readonly ReportListItem[];
+  readonly reports: ReportsPage;
 }
 /** Report diff response between two tags. */
 export type ReportDiffResponse = components["schemas"]["ReportDiffResponse"];
@@ -50,6 +56,11 @@ export class ApiError extends Error {
     this.status = status;
     this.code = code;
   }
+}
+
+/** Tell whether a rejection comes from an AbortSignal and not from the server or the network. */
+export function isAbortError(err: unknown): boolean {
+  return err instanceof Error && err.name === "AbortError";
 }
 
 function decodeCookieValue(raw: string): string {
@@ -132,24 +143,38 @@ interface DeviationQueryParams {
   readonly review_before?: string | null;
   readonly sort?: string | null;
   readonly cursor?: string | null;
+  readonly limit?: number;
 }
 
-/** Contract implemented by the Forseti API client (mockable in tests). */
+/** Contract implemented by the Forseti API client (mockable in tests). A signal cancels a read. */
 export interface ForsetiApi {
-  me(): Promise<UserView>;
+  me(signal?: AbortSignal): Promise<UserView>;
   login(username: string, password: string): Promise<UserView>;
   logout(): Promise<void>;
-  listVersions(): Promise<readonly GuardrailVersionItem[]>;
-  listPacks(version?: string | null): Promise<readonly PackItem[]>;
-  listCategories(version?: string | null): Promise<readonly CategoryItem[]>;
-  searchGuardrails(params: GuardrailQueryParams): Promise<GuardrailSearchPage>;
-  getFacets(params: FacetQueryParams): Promise<FacetsResponse>;
-  getGuardrail(gid: string, version: string | null): Promise<GuardrailDetailResponse>;
-  listRepos(): Promise<readonly RepoSummary[]>;
-  getRepo(owner: string, name: string): Promise<RepoDetailResponse>;
-  getReportDetail(reportId: number): Promise<ReportDetailResponse>;
-  diffReports(reportId: number, against: number): Promise<ReportDiffResponse>;
-  listDeviations(params: DeviationQueryParams): Promise<DeviationsPage>;
+  listVersions(signal?: AbortSignal): Promise<readonly GuardrailVersionItem[]>;
+  listPacks(version: string | null, signal?: AbortSignal): Promise<readonly PackItem[]>;
+  listCategories(version: string | null, signal?: AbortSignal): Promise<readonly CategoryItem[]>;
+  searchGuardrails(
+    params: GuardrailQueryParams,
+    signal?: AbortSignal,
+  ): Promise<GuardrailSearchPage>;
+  getFacets(params: FacetQueryParams, signal?: AbortSignal): Promise<FacetsResponse>;
+  getGuardrail(
+    gid: string,
+    version: string | null,
+    signal?: AbortSignal,
+  ): Promise<GuardrailDetailResponse>;
+  listRepos(signal?: AbortSignal): Promise<readonly RepoSummary[]>;
+  getRepo(owner: string, name: string, signal?: AbortSignal): Promise<RepoDetailResponse>;
+  listReports(
+    owner: string,
+    name: string,
+    cursor: string | null,
+    signal?: AbortSignal,
+  ): Promise<ReportsPage>;
+  getReportDetail(reportId: number, signal?: AbortSignal): Promise<ReportDetailResponse>;
+  diffReports(reportId: number, against: number, signal?: AbortSignal): Promise<ReportDiffResponse>;
+  listDeviations(params: DeviationQueryParams, signal?: AbortSignal): Promise<DeviationsPage>;
   fetchVersion(tag: string): Promise<ImportVersionResponse>;
   uploadVersion(file: File): Promise<ImportVersionResponse>;
 }
@@ -199,7 +224,11 @@ function buildCsrfFetch(
       const res = await fetchFn(new Request(req, { headers, credentials: "same-origin" }));
       notifyUnauthorized(res.status, req.url, onUnauthorized);
       return res;
-    } catch {
+    } catch (err) {
+      // A cancelled request is not a network problem. The caller asked for it.
+      if (isAbortError(err)) {
+        throw err;
+      }
       throw new ApiError(0, "network_error");
     }
   };
@@ -217,6 +246,16 @@ function cleanQuery(
   return out;
 }
 
+const NEXT_CURSOR_HEADER = "x-next-cursor";
+
+function withSignal(signal: AbortSignal | undefined): { readonly signal?: AbortSignal } {
+  return signal === undefined ? {} : { signal };
+}
+
+function searchQuery(p: GuardrailQueryParams): Record<string, string | number | boolean> {
+  return cleanQuery({ ...p, deprecated: deprecatedBool(p.deprecated) });
+}
+
 /** Create a CSRF-aware typed Forseti API client backed by openapi-fetch. */
 export function createForsetiApi(options: ClientOptions = {}): ForsetiApi {
   const fetchFn = options.fetchImpl ?? globalThis.fetch.bind(globalThis);
@@ -225,8 +264,40 @@ export function createForsetiApi(options: ClientOptions = {}): ForsetiApi {
   const wrappedFetch = buildCsrfFetch(fetchFn, cookieFn, options.onUnauthorized);
   const client = createClient<paths>({ baseUrl, fetch: wrappedFetch });
 
+  async function listReports(
+    owner: string,
+    name: string,
+    cursor: string | null,
+    signal?: AbortSignal,
+  ): Promise<ReportsPage> {
+    const result = await client.GET("/api/v1/repos/{owner}/{name}/reports", {
+      params: { path: { owner, name }, query: cleanQuery({ cursor }) },
+      ...withSignal(signal),
+    });
+    return { items: unwrap(result), next_cursor: result.response.headers.get(NEXT_CURSOR_HEADER) };
+  }
+
+  // The page filters and sorts in the browser, so it needs every repository (APP-PAGE-001).
+  async function listRepos(signal?: AbortSignal): Promise<readonly RepoSummary[]> {
+    const repos: RepoSummary[] = [];
+    let page: { readonly cursor: string | null; readonly seenCursors: readonly string[] } = {
+      cursor: null,
+      seenCursors: [],
+    };
+    do {
+      const result = await client.GET("/api/v1/repos", {
+        params: { query: cleanQuery({ cursor: page.cursor }) },
+        ...withSignal(signal),
+      });
+      repos.push(...unwrap(result));
+      const next = result.response.headers.get(NEXT_CURSOR_HEADER);
+      page = resolveNextCursor(page.cursor, page.seenCursors, next);
+    } while (page.cursor !== null);
+    return repos;
+  }
+
   return {
-    me: async () => unwrap(await client.GET("/api/v1/auth/me")),
+    me: async (signal) => unwrap(await client.GET("/api/v1/auth/me", withSignal(signal))),
     login: async (username, password) => {
       const data = unwrap(
         await client.POST("/api/v1/auth/login", { body: { username, password } }),
@@ -239,87 +310,74 @@ export function createForsetiApi(options: ClientOptions = {}): ForsetiApi {
         throw toApiError(result.response.status, result.error);
       }
     },
-    listVersions: async () => unwrap(await client.GET("/api/v1/guardrail-versions")),
-    listPacks: async (version) =>
-      unwrap(await client.GET("/api/v1/packs", { params: { query: cleanQuery({ version }) } })),
-    listCategories: async (version) =>
+    listVersions: async (signal) =>
+      unwrap(await client.GET("/api/v1/guardrail-versions", withSignal(signal))),
+    listPacks: async (version, signal) =>
       unwrap(
-        await client.GET("/api/v1/categories", { params: { query: cleanQuery({ version }) } }),
+        await client.GET("/api/v1/packs", {
+          params: { query: cleanQuery({ version }) },
+          ...withSignal(signal),
+        }),
       ),
-    searchGuardrails: async (p) =>
+    listCategories: async (version, signal) =>
+      unwrap(
+        await client.GET("/api/v1/categories", {
+          params: { query: cleanQuery({ version }) },
+          ...withSignal(signal),
+        }),
+      ),
+    searchGuardrails: async (params, signal) =>
       unwrap(
         await client.GET("/api/v1/guardrails", {
-          params: {
-            query: cleanQuery({
-              q: p.q,
-              pack: p.pack,
-              kind: p.kind,
-              language: p.language,
-              category: p.category,
-              version: p.version,
-              deprecated: deprecatedBool(p.deprecated),
-              cursor: p.cursor,
-              limit: p.limit,
-            }),
-          },
+          params: { query: searchQuery(params) },
+          ...withSignal(signal),
         }),
       ),
-    getFacets: async (p) =>
+    getFacets: async (params, signal) =>
       unwrap(
         await client.GET("/api/v1/guardrails/facets", {
-          params: {
-            query: cleanQuery({
-              version: p.version,
-              q: p.q,
-              pack: p.pack,
-              kind: p.kind,
-              language: p.language,
-              category: p.category,
-              deprecated: deprecatedBool(p.deprecated),
-            }),
-          },
+          params: { query: searchQuery(params) },
+          ...withSignal(signal),
         }),
       ),
-    getGuardrail: async (gid, version) =>
+    getGuardrail: async (gid, version, signal) =>
       unwrap(
         await client.GET("/api/v1/guardrails/{gid}", {
           params: { path: { gid }, query: cleanQuery({ version }) },
+          ...withSignal(signal),
         }),
       ),
-    listRepos: async () => unwrap(await client.GET("/api/v1/repos")),
-    getRepo: async (owner, name) => {
-      const [repoRes, reportsRes] = await Promise.all([
-        client.GET("/api/v1/repos/{owner}/{name}", { params: { path: { owner, name } } }),
-        client.GET("/api/v1/repos/{owner}/{name}/reports", { params: { path: { owner, name } } }),
+    listRepos,
+    getRepo: async (owner, name, signal) => {
+      const [repoRes, reports] = await Promise.all([
+        client.GET("/api/v1/repos/{owner}/{name}", {
+          params: { path: { owner, name } },
+          ...withSignal(signal),
+        }),
+        listReports(owner, name, null, signal),
       ]);
-      return { repo: unwrap(repoRes), reports: unwrap(reportsRes) };
+      return { repo: unwrap(repoRes), reports };
     },
-    getReportDetail: async (reportId) =>
+    listReports,
+    getReportDetail: async (reportId, signal) =>
       unwrap(
         await client.GET("/api/v1/reports/{report_id}", {
           params: { path: { report_id: reportId } },
+          ...withSignal(signal),
         }),
       ),
-    diffReports: async (reportId, against) =>
+    diffReports: async (reportId, against, signal) =>
       unwrap(
         await client.GET("/api/v1/reports/{report_id}/diff", {
           params: { path: { report_id: reportId }, query: { against } },
+          ...withSignal(signal),
         }),
       ),
-    listDeviations: async (p) =>
+    listDeviations: async (params, signal) =>
       unwrap(
         await client.GET("/api/v1/deviations", {
-          params: {
-            query: cleanQuery({
-              gid: p.gid,
-              repo: p.repo,
-              finding: p.finding,
-              review_after: p.review_after,
-              review_before: p.review_before,
-              sort: p.sort,
-              cursor: p.cursor,
-            }),
-          },
+          params: { query: cleanQuery({ ...params }) },
+          ...withSignal(signal),
         }),
       ),
     fetchVersion: async (tag) =>

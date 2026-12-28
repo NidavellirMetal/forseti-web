@@ -10,6 +10,9 @@ import type {
   FacetKey,
   GuardrailsAction,
   GuardrailsState,
+  RepoDetailState,
+  RepoSort,
+  ReposState,
 } from "./types.ts";
 
 export type {
@@ -22,6 +25,9 @@ export type {
   FacetKey,
   GuardrailsAction,
   GuardrailsState,
+  RepoDetailState,
+  RepoSort,
+  ReposState,
 };
 
 /** Initial guardrails filter state. */
@@ -100,6 +106,21 @@ function resetDevPagination(
   return { ...state, ...patch, cursor: null, seenCursors: [] };
 }
 
+/**
+ * A review finding is a tab, so it is never a second filter that can contradict the tab.
+ * An explicit review tab wins over the finding.
+ */
+function separateReviewFinding(
+  tab: DeviationTab,
+  finding: string | null,
+): { readonly tab: DeviationTab; readonly finding: string | null } {
+  const asTab = parseDeviationTab(finding);
+  if (asTab === "all") {
+    return { tab, finding };
+  }
+  return { tab: tab === "all" ? asTab : tab, finding: null };
+}
+
 /** Pure reducer for `/deviations` tab, filters, sort, and cursor state. */
 export function deviationsReducer(
   state: DeviationsState,
@@ -109,7 +130,7 @@ export function deviationsReducer(
     return resetDevPagination(state, { tab: action.tab });
   }
   if (action.type === "setFinding") {
-    return resetDevPagination(state, { finding: action.finding });
+    return resetDevPagination(state, separateReviewFinding(state.tab, action.finding));
   }
   if (action.type === "setRepo") {
     return resetDevPagination(state, { repo: action.value });
@@ -205,8 +226,10 @@ function parseDeviationSort(raw: string | null): DeviationSort {
 export function parseDeviationsQuery(search: string): DeviationsState {
   const params = new URLSearchParams(search);
   return {
-    tab: parseDeviationTab(params.get("tab")),
-    finding: readOptionalParam(params, "finding"),
+    ...separateReviewFinding(
+      parseDeviationTab(params.get("tab")),
+      readOptionalParam(params, "finding"),
+    ),
     repo: params.get("repo") ?? "",
     gid: params.get("gid") ?? "",
     sort: parseDeviationSort(params.get("sort")),
@@ -267,56 +290,93 @@ function safeDecode(segment: string): string {
   }
 }
 
-function parseRepoPath(segments: readonly string[]): AppRoute {
-  const owner = segments[1];
-  const name = segments[2];
-  if (segments.length === 3 && owner !== undefined && name !== undefined) {
-    return {
-      page: "repoDetail",
-      owner: safeDecode(owner),
-      name: safeDecode(name),
-    };
-  }
-  return { page: "repos" };
+const REPO_SORTS: readonly RepoSort[] = ["name", "deviations", "findings", "recent"];
+
+/** Read a repository sort order, or the default for an unknown value. */
+export function parseRepoSort(raw: string | null): RepoSort {
+  return REPO_SORTS.find((sort) => sort === raw) ?? "name";
 }
 
-function parseGuardrailDetailPath(segments: readonly string[], search: string): AppRoute {
-  const gid = segments[1];
-  if (segments.length === 2 && gid !== undefined) {
+/** Parse `/repos` URL search params. */
+export function parseReposQuery(search: string): ReposState {
+  const params = new URLSearchParams(search);
+  return { q: params.get("q") ?? "", sort: parseRepoSort(params.get("sort")) };
+}
+
+/** Serialize the repository filter into a shareable URL query string. */
+export function serializeReposQuery(state: ReposState): string {
+  const params = new URLSearchParams();
+  setOptionalParam(params, "q", state.q);
+  setOptionalParam(params, "sort", state.sort === "name" ? null : state.sort);
+  const encoded = params.toString();
+  return encoded === "" ? "" : `?${encoded}`;
+}
+
+function readIdParam(params: URLSearchParams, key: string): number | null {
+  const raw = params.get(key) ?? "";
+  return /^[1-9]\d{0,14}$/u.test(raw) ? Number(raw) : null;
+}
+
+/** Parse the open report and the compared reports of `/repos/:owner/:name`. */
+export function parseRepoDetailQuery(search: string): RepoDetailState {
+  const params = new URLSearchParams(search);
+  return {
+    report: readIdParam(params, "report"),
+    base: readIdParam(params, "base"),
+    target: readIdParam(params, "target"),
+  };
+}
+
+/** Serialize the open report and the compared reports into a shareable URL query string. */
+export function serializeRepoDetailQuery(state: RepoDetailState): string {
+  const params = new URLSearchParams();
+  for (const key of ["report", "base", "target"] as const) {
+    setOptionalParam(params, key, state[key] === null ? null : String(state[key]));
+  }
+  const encoded = params.toString();
+  return encoded === "" ? "" : `?${encoded}`;
+}
+
+const NOT_FOUND: AppRoute = { page: "notFound" };
+
+function parseRepoPath(segments: readonly string[]): AppRoute {
+  const [, owner, name] = segments;
+  if (segments.length === 1) {
+    return { page: "repos" };
+  }
+  if (segments.length === 3 && owner !== undefined && name !== undefined) {
+    return { page: "repoDetail", owner: safeDecode(owner), name: safeDecode(name) };
+  }
+  return NOT_FOUND;
+}
+
+function parseGuardrailPath(segments: readonly string[], search: string): AppRoute {
+  const [, gid] = segments;
+  if (gid === undefined) {
+    return { page: "guardrails" };
+  }
+  if (segments.length === 2) {
     const version = readOptionalParam(new URLSearchParams(search), "version");
     return { page: "guardrailDetail", gid: safeDecode(gid), version };
   }
-  return { page: "guardrails" };
+  return NOT_FOUND;
 }
+
+const FIXED_ROUTES: ReadonlyMap<string, AppRoute> = new Map([
+  ["", { page: "guardrails" }],
+  ["login", { page: "login" }],
+  ["deviations", { page: "deviations" }],
+  ["admin/import", { page: "adminImport" }],
+]);
 
 /** Parse a browser pathname and query string into a typed SPA route. */
 export function parseRoute(pathname: string, search = ""): AppRoute {
   const segments = pathname.split("/").filter((part) => part !== "");
-  const head = segments[0];
-  if (head === "login") {
-    return { page: "login" };
-  }
-  if (head === "repos") {
+  if (segments[0] === "repos") {
     return parseRepoPath(segments);
   }
-  if (head === "deviations") {
-    return { page: "deviations" };
+  if (segments[0] === "guardrails") {
+    return parseGuardrailPath(segments, search);
   }
-  if (head === "admin" && segments[1] === "import") {
-    return { page: "adminImport" };
-  }
-  if (head === "guardrails") {
-    return parseGuardrailDetailPath(segments, search);
-  }
-  return { page: "guardrails" };
-}
-
-/** Build the upstream GitHub blob permalink for a guardrail rule line. */
-export function guardrailSourceUrl(
-  versionTag: string,
-  sourcePath: string,
-  sourceLine: number,
-): string {
-  const cleanPath = sourcePath.replace(/^\/+/u, "");
-  return `https://github.com/pirlruc/guardrails/blob/${encodeURIComponent(versionTag)}/${cleanPath}#L${String(sourceLine)}`;
+  return FIXED_ROUTES.get(segments.join("/")) ?? NOT_FOUND;
 }

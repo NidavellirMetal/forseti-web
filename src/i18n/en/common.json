@@ -18,7 +18,8 @@
       "repos": "Repositories — Forseti",
       "repoDetail": "{{repo}} — Forseti",
       "deviations": "Deviations — Forseti",
-      "adminImport": "Import — Forseti"
+      "adminImport": "Import — Forseti",
+      "notFound": "Page not found — Forseti"
     },
     "nav": {
       "guardrails": "Guardrails",
@@ -26,7 +27,9 @@
       "deviations": "Deviations",
       "adminImport": "Import"
     },
-    "logoutFailed": "Sign-out failed, so your session may still be active. Try again, or clear this site's cookies."
+    "logoutFailed": "Sign-out failed, so your session may still be active. Try again, or clear this site's cookies.",
+    "loadMore": "Load more",
+    "loadingMore": "Loading more…"
   },
   "login": {
     "title": "Sign in to Forseti",
@@ -34,7 +37,8 @@
     "username": "Username",
     "password": "Password",
     "submit": "Sign in",
-    "submitting": "Signing in…"
+    "submitting": "Signing in…",
+    "expired": "Your session expired. Sign in to go back to the page you were on."
   },
   "guardrails": {
     "title": "Guardrails",
@@ -54,12 +58,14 @@
       "toggle": "Filters"
     },
     "totalCount": "{{shown}} of {{total}} guardrails",
-    "loadingMore": "Loading more…",
     "empty": "No guardrails match the active filters.",
-    "loadMore": "Load more",
     "deprecatedBadge": "Deprecated",
     "removeChip": "Remove {{label}} filter",
-    "versionLatest": "Latest"
+    "versionLatest": "Latest",
+    "intro": "The rules every repository follows, by catalog version.",
+    "noCatalog": "No catalog is imported yet.",
+    "noCatalogImport": "Import the first version",
+    "noCatalogAsk": "Ask an admin to import the first version."
   },
   "detail": {
     "back": "Back to guardrails",
@@ -79,10 +85,16 @@
       "value": "Value",
       "epic": "Epic",
       "review": "Review",
-      "findings": "Findings",
-      "why": "Rationale",
-      "owner": "Owner"
-    }
+      "why": "Reason",
+      "owner": "Owner",
+      "change": "Default → value",
+      "ownerEpic": "Owner and epic",
+      "approvedBy": "Approved by",
+      "details": "Details"
+    },
+    "copyGid": "Copy ID",
+    "copyDone": "Copied",
+    "copyFailed": "Copy failed. Select the ID instead."
   },
   "repos": {
     "title": "Repositories",
@@ -110,7 +122,6 @@
     "diffRemoved": "Resolved",
     "diffChanged": "Changed",
     "diffEmpty": "No deviation differences between these reports.",
-    "status": "Status",
     "receivedAt": "Received",
     "guardrailsVersion": "Guardrails",
     "viewReport": "Inspect",
@@ -119,16 +130,26 @@
     "reportNoDeviations": "No deviations recorded in this report.",
     "diffValueChange": "{{before}} → {{after}}",
     "reportDetailHeading": "Report details",
-    "reportOption": "{{tag}} ({{sha}})"
+    "reportOption": "{{tag}} ({{sha}})",
+    "intro": "Repositories that report their deviations with each release tag.",
+    "kpiRepos": "Repositories",
+    "kpiAffected": "With findings",
+    "totalCount": "{{shown}} of {{total}} repositories",
+    "statusPending": "Waiting for catalog",
+    "report": "Report",
+    "loadMore": "Load older reports",
+    "onboardingAction": "Add the Forseti report action to a workflow that runs on release tags.",
+    "onboardingUrl": "Set the FORSETI_URL variable of the repository to the address of this server.",
+    "onboardingTag": "Push a release tag. The repository appears here when its report arrives."
   },
   "deviations": {
     "title": "Current deviations",
     "findingLabel": "Finding filter",
     "findingAll": "All findings",
     "repoLabel": "Repository",
-    "repoPlaceholder": "Filter by owner/name…",
+    "repoPlaceholder": "Exact owner/name",
     "gidLabel": "Guardrail ID",
-    "gidPlaceholder": "Filter by GID…",
+    "gidPlaceholder": "Exact guardrail ID",
     "sortLabel": "Sort",
     "sortDefault": "Default",
     "sortReviewAsc": "Review date (earliest)",
@@ -137,9 +158,7 @@
     "tabExpired": "Review expired",
     "tabDue30d": "Due in 30 days",
     "totalCount": "{{shown}} of {{total}} deviations",
-    "loadingMore": "Loading more…",
     "empty": "No deviations match the active filters.",
-    "loadMore": "Load more",
     "findingNames": {
       "review_expired": "Review expired",
       "review_due_30d": "Review due ≤ 30d",
@@ -147,7 +166,10 @@
       "missing_epic": "Missing epic",
       "deprecated_id": "Deprecated guardrail ID",
       "threshold_mismatch": "Threshold differs from catalog"
-    }
+    },
+    "intro": "Where a repository departs from a guardrail, from its latest report.",
+    "kpiOpen": "Open deviations",
+    "kpiUnknown": "Not in the catalog"
   },
   "import": {
     "title": "Import guardrails version",
@@ -167,6 +189,15 @@
     "indexSha": "Index SHA-256",
     "resetResult": "Dismiss",
     "resultCreated": "Imported {{tag}} ({{count}} guardrails, {{resolved}} pending reports resolved).",
-    "resultIdempotent": "{{tag}} already imported ({{count}} guardrails, {{resolved}} pending reports resolved)."
+    "resultIdempotent": "{{tag}} already imported ({{count}} guardrails, {{resolved}} pending reports resolved).",
+    "intro": "Add a catalog version from a release, or from an exported file.",
+    "onboardingImport": "Fetch a release by its tag, or upload an exported catalog file.",
+    "onboardingBrowse": "Browse the rules on the Guardrails page.",
+    "onboardingReports": "Reports that arrived before the catalog are matched after the import."
+  },
+  "notFound": {
+    "title": "This page does not exist",
+    "body": "The address may be mistyped, or the page moved.",
+    "home": "Go to the guardrails"
   }
 }

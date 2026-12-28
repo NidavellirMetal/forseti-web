@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { globSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 void describe("public repository synthetic fixture hygiene (A1)", () => {
@@ -34,5 +34,18 @@ void describe("E2E image pin", () => {
     assert.match(image, /@sha256:[0-9a-f]{64}$/);
     assert.ok(readFileSync("e2e/Dockerfile.api", "utf8").includes(`ARG BASE_IMAGE=${image}\n`));
     assert.ok(readFileSync("compose.e2e.yaml", "utf8").includes(`\${FORSETI_API_IMAGE:-${image}}`));
+  });
+});
+
+void describe("content security policy", () => {
+  void it("has no inline style and no asset from another host, because the policy blocks both", () => {
+    const pages = globSync("src/**/*.tsx").filter((file) => !file.endsWith(".test.tsx"));
+    assert.ok(pages.length > 10);
+    for (const file of pages) {
+      assert.doesNotMatch(readFileSync(file, "utf8"), /\sstyle=|dangerouslySetInnerHTML/u, file);
+    }
+    for (const file of ["src/styles.css", "index.html"]) {
+      assert.doesNotMatch(readFileSync(file, "utf8"), /url\(|@import|https?:/u, file);
+    }
   });
 });

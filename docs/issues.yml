@@ -309,6 +309,7 @@ milestones:
               - NODE-TEST-002
 
       - id: FRW-WEB-004
+        status: done
         title: New design with an icon, correct links and requests, and the proprietary licence (v0.4.0)
         decision: >-
           In the context of an app that shows deviations of private projects,
@@ -362,6 +363,7 @@ milestones:
               - REL-PUB-007
               - REL-VER-003
           - id: FRW-WEB-004-T2
+            status: done
             title: Fix requests, sessions, links, and filters
             instructions:
               files:
@@ -376,6 +378,7 @@ milestones:
               - WEB-STATE-001
               - WEB-STATE-002
           - id: FRW-WEB-004-T3
+            status: done
             title: Redesign the app with an icon and check it for accessibility
             instructions:
               files:
@@ -392,6 +395,7 @@ milestones:
               - WEB-A11Y-005
               - WEB-TEST-001
           - id: FRW-WEB-004-T4
+            status: done
             title: Set the proprietary licence and document a private release
             instructions:
               files:

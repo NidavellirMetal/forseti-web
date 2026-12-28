@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { ApiError, createForsetiApi, readCsrfToken } from "./client.ts";
+import { ApiError, createForsetiApi, isAbortError, readCsrfToken } from "./client.ts";
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -192,5 +192,60 @@ void describe("createForsetiApi", () => {
     });
     await assert.rejects(() => authedApi.listVersions(), ApiError);
     assert.equal(unauthorizedCount, 1);
+  });
+
+  void it("passes a cancelled request on as AbortError, not as a network error", async () => {
+    const api = createForsetiApi({
+      baseUrl: "https://forseti.test",
+      fetchImpl: (input) => {
+        const signal = input instanceof Request ? input.signal : null;
+        return new Promise((_resolve, reject) => {
+          signal?.addEventListener("abort", () => {
+            reject(new DOMException("cancelled", "AbortError"));
+          });
+        });
+      },
+    });
+    const controller = new AbortController();
+    const pending = api.listVersions(controller.signal);
+    controller.abort();
+    await assert.rejects(pending, (err: unknown) => {
+      return isAbortError(err) && !(err instanceof ApiError);
+    });
+  });
+
+  void it("reads every page of repositories and stops when a cursor repeats", async () => {
+    const seen: (string | null)[] = [];
+    const next = new Map<string | null, string>([
+      [null, "a"],
+      ["a", "b"],
+      ["b", "a"],
+    ]);
+    const api = createForsetiApi({
+      baseUrl: "https://forseti.test",
+      fetchImpl: (input) => {
+        const url = new URL(input instanceof Request ? input.url : String(input));
+        const cursor = url.searchParams.get("cursor");
+        seen.push(cursor);
+        const response = jsonResponse([{ id: seen.length, full_name: "pirlruc/demo" }]);
+        response.headers.set("x-next-cursor", next.get(cursor) ?? "");
+        return Promise.resolve(response);
+      },
+    });
+    assert.equal((await api.listRepos()).length, 3);
+    assert.deepEqual(seen, [null, "a", "b"]);
+  });
+
+  void it("returns the cursor of the next reports", async () => {
+    const api = createForsetiApi({
+      baseUrl: "https://forseti.test",
+      fetchImpl: () => {
+        const response = jsonResponse([]);
+        response.headers.set("x-next-cursor", "older");
+        return Promise.resolve(response);
+      },
+    });
+    const page = await api.listReports("pirlruc", "demo", null);
+    assert.equal(page.next_cursor, "older");
   });
 });

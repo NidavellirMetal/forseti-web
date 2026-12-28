@@ -3,7 +3,7 @@
 Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](issues.yml). Do not copy it here.
 
 **Last updated:** 2026-12-28
-**Last agent focus:** `FRW-OPS-001` and `FRW-WEB-004-T1`: shared workflows, guardrails 1.23.0, and the axe gate.
+**Last agent focus:** `FRW-WEB-004`: the new design, request and link fixes, and the proprietary licence (`v0.4.0`).
 
 ---
 
@@ -11,7 +11,9 @@ Living snapshot for the next agent. The authored backlog is [`docs/issues.yml`](
 
 Public Vite 8 / React 19 / TypeScript 6 frontend SPA (`pirlruc/forseti-web`), released as a signed tarball (`forseti-web-dist.tar.gz`) consumed by [`pirlruc/forseti-api`](https://github.com/pirlruc/forseti-api).
 
-**Visibility rule (A1):** This repository is **public**. NEVER commit real exported guardrails catalog files, guardrail text, or rationale here. All committed fixtures use synthetic placeholder versions (`0.0.0-synthetic`, `0.0.1-synthetic`).
+**License:** proprietary since `v0.4.0`. `licenses.md` in the bundle has the third-party texts (`build.license` in `vite.config.ts`).
+
+**Visibility rule (A1):** This repository is **public** until its owner moves it. NEVER commit real exported guardrails catalog files, guardrail text, or rationale here. All committed fixtures use synthetic placeholder versions (`0.0.0-synthetic`, `0.0.1-synthetic`).
 
 ## Pins
 
@@ -29,7 +31,7 @@ Public Vite 8 / React 19 / TypeScript 6 frontend SPA (`pirlruc/forseti-web`), re
 | `FRW-WEB-002` Wave 2 UI/UX overhaul, 13 bug fixes, `api.lock` `forseti-api` `v0.2.6` | done (`v0.2.0` + `v0.2.1` + `api.lock` `v0.2.6`) |
 | `FRW-WEB-003` Wave 3 fixes, e2e against the checkout build, patched dev dependencies | done (`v0.3.0`) |
 | `FRW-OPS-001` Shared `node-e2e`, `node-mutation`, `node-dist`, and axe | done |
-| `FRW-WEB-004` New design, request and link fixes, proprietary licence (`v0.4.0`) | in progress |
+| `FRW-WEB-004` New design, request and link fixes, proprietary licence (`v0.4.0`) | done |
 
 ## Verification
 
@@ -45,6 +47,9 @@ bash scripts/check-ci-local.sh
 - **E2E serves `dist/`:** `e2e/Dockerfile.api` copies this checkout's `dist/` over the SPA inside the API image. Run `npm run build` first. The first Playwright test fails when the served page is not that build.
 - **npm `overrides`:** `package.json` raises `minimatch` for `@stryker-mutator/core` and `qs` for `typed-rest-client`, because both pin vulnerable versions. Remove an override once upstream moves.
 - **Pages remount on navigation:** `App` gives each visit a new key, so a page reads its filters from the URL once. Do not add effects that copy the URL into state.
+- **Coverage of JSX files:** `src/test/coverage-map.ts` corrects the source maps for `npm run test:coverage`. Without it, Node reports the lines above the first JSX element as not run. Keep it until Node or esbuild maps the generated import correctly.
+- **Sign-ins in browser tests:** the API allows 5 per minute and address, and the seed uses one. `e2e/session.setup.ts` saves one session for all tests. Only a test that signs out uses `NO_SESSION` and its own sign-in.
+- **Design:** colours are variables at the top of `src/styles.css`. The policy of the API blocks inline styles, web fonts, and other hosts, and `src/test/hygiene.test.ts` checks that. `DataTable` rows become blocks in a narrow panel, through a container query.
 - **Suppression gate reads commits:** `scripts/check_suppressions.py` compares commits with `main`. Commit before you rely on its result.
 - **Playwright:** `@playwright/test` and the browser image must have the same version. Dependabot raises only the npm package, so raise `playwright_image` in `ci.yml` in the same pull request. The local script reads that value.
 - **Local parity and Docker Desktop:** Docker Desktop does not share `/tmp`, so `scripts/check-ci-local.sh` keeps the pinned gate scripts in a temporary folder below `~/.cache`.
@@ -53,6 +58,7 @@ bash scripts/check-ci-local.sh
 
 ## Suggested next work
 
-- `FRW-WEB-004-T2` to `T4`. See the issue list.
+- Move the repository to its new owner. The pull request with the owner changes waits for the transfer.
+- ESLint 9 has reached its end of life. Two plugins do not support ESLint 10 yet, and Dependabot ignores it until 2027-03-31.
 
-*Last updated: 2026-12-28 — shared Node workflows, Prettier, and axe on every page behind the login.*
+*Last updated: 2026-12-28 — new design, request and link fixes, and the proprietary licence.*

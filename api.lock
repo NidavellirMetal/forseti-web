@@ -1,7 +1,7 @@
 {
   "repo": "pirlruc/forseti-api",
-  "tag": "v0.3.0",
+  "tag": "v0.4.0",
   "spec_asset": "openapi.json",
-  "spec_sha256": "54910d3581c148409d508fd1f036820e1c6b286507e0ffab9841ac7b60895449",
-  "image": "ghcr.io/pirlruc/forseti@sha256:9b635136b77a0e219423327e65e8cde07adb3983c804caa540c6e499f4a9292a"
+  "spec_sha256": "9be0a812541d6a7166b52a034590ba12646d7c6fb236002ec055c67fa8662f94",
+  "image": "ghcr.io/pirlruc/forseti@sha256:afc524e81d630475a9a9eede54ba440ee52cc40c6c91c8adb82a43c7b471fe0a"
 }
