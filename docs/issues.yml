@@ -256,6 +256,35 @@ milestones:
               - CI-008
 
   - name: Phase 2 — Modernization
+    tasks:
+      - id: FRW-FIX-001
+        title: Show an own text for the error codes http_error and not_ready
+        instructions:
+          files:
+            - src/i18n/errorCodes.ts
+            - src/i18n/en/errors.json
+            - src/i18n/audit.test.ts
+        verification:
+          - Both codes are in API_ERROR_CODES and have a text in errors.json
+          - A test shows that neither code gives the general text "An unexpected error occurred."
+          - bash scripts/check-ci-local.sh
+        guardrail_refs:
+          - NODE-TEST-001
+      - id: FRW-FIX-002
+        title: Keep the folder of an interrupted mutation run out of the link check
+        instructions:
+          files:
+            - stryker.config.json
+            - scripts/check-ci-local.sh
+            - docs/ai-agent-handoff.md
+        verification:
+          - The link check passes after an interrupted mutation run. Today it fails when .stryker-tmp holds a markdown file with a broken link
+          - scripts/lint-doc-links.py stays equal to the scaffold copy. A new folder in its skip list starts in pirlruc/methodologies
+          - The pitfall about the interrupted run is removed from the handoff
+          - bash scripts/check-ci-local.sh
+        guardrail_refs:
+          - CI-008
+          - DOC-LINT-001
     epics:
       - id: FRW-OPS-001
         status: done
