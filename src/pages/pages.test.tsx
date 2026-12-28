@@ -54,7 +54,7 @@ const ALPHA_REPO: RepoSummary = {
   findings_count: 2,
   last_report_at: "2026-12-10T00:00:00Z",
 };
-const FIRST_REPORT = REPO_DETAIL.reports[0];
+const FIRST_REPORT = REPO_DETAIL.reports.items[0];
 const FIRST_DEVIATION = DEVIATIONS_PAGE.items[0];
 const DUE_SEARCH = "?tab=review_due_30d";
 const FACET_SEARCH = "?pack=python&kind=rule&language=python&category=testing";
@@ -280,7 +280,10 @@ void describe("Forseti SPA routes and components (APP-I18N-002)", () => {
 
     const zeroReportsRepo = await renderElement(
       <RepoDetailPage
-        api={makeApi({ getRepo: () => Promise.resolve({ repo: DEMO_REPO, reports: [] }) })}
+        api={makeApi({
+          getRepo: () =>
+            Promise.resolve({ repo: DEMO_REPO, reports: { items: [], next_cursor: null } }),
+        })}
         owner={OWNER_NAME}
         name={DEMO_NAME}
         onNavigate={noop}
@@ -507,7 +510,7 @@ void describe("Forseti SPA routes and components (APP-I18N-002)", () => {
     assert.ok(FIRST_REPORT !== undefined && FIRST_DEVIATION !== undefined);
     const singleReportDetail: RepoDetailResponse = {
       repo: DEMO_REPO,
-      reports: [FIRST_REPORT],
+      reports: { items: [FIRST_REPORT], next_cursor: null },
     };
     const singleReportApi = makeApi({
       getRepo: () => Promise.resolve(singleReportDetail),
@@ -661,7 +664,7 @@ void describe("Forseti SPA routes and components (APP-I18N-002)", () => {
       <App api={errMeApi} initialPath={REPOS_PATH} debounceMs={0} />,
     );
     assert.ok(byTestId(errMeView.container, "auth-error"));
-    await clickElement(byTestId(errMeView.container, "auth-retry"));
+    await clickElement(byTestId(errMeView.container, "auth-error-retry"));
     await errMeView.unmount();
 
     const deepLinkApi = makeApi({

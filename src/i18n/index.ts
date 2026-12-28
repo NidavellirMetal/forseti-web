@@ -56,3 +56,21 @@ export function translateFinding(code: string): string {
   }
   return ensureI18n().t(key);
 }
+
+const FIELD_KEYS: Record<string, string> = {
+  key: "detail.columns.key",
+  org_default: "detail.columns.defaultValue",
+  repo_value: "detail.columns.value",
+  why: "detail.columns.why",
+  owner: "detail.columns.owner",
+  epic: "detail.columns.epic",
+  approved_by: "detail.columns.approvedBy",
+  review: "detail.columns.review",
+  details: "detail.columns.details",
+};
+
+/** Resolve a localized label for a field of a deviation. */
+export function translateField(field: string): string {
+  const key = FIELD_KEYS[field];
+  return key === undefined ? field : ensureI18n().t(key);
+}

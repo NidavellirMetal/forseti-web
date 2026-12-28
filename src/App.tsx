@@ -1,15 +1,17 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { ForsetiApi, UserView } from "./api/client.ts";
-import { AppShell } from "./components/AppShell.tsx";
+import { AppShell, isAdmin } from "./components/AppShell.tsx";
 import { ErrorBoundary } from "./components/ErrorBoundary.tsx";
-import { ensureI18n, translateError } from "./i18n/index.ts";
+import { ErrorAlert, Loading, Status } from "./components/Feedback.tsx";
+import { ensureI18n } from "./i18n/index.ts";
 import { AdminImportPage } from "./pages/AdminImportPage.tsx";
 import { DeviationsPage } from "./pages/DeviationsPage.tsx";
 import { GuardrailDetailPage } from "./pages/GuardrailDetailPage.tsx";
 import { GuardrailsPage } from "./pages/GuardrailsPage.tsx";
 import { LoginPage } from "./pages/LoginPage.tsx";
+import { NotFoundPage } from "./pages/NotFoundPage.tsx";
 import { RepoDetailPage } from "./pages/RepoDetailPage.tsx";
 import { ReposPage } from "./pages/ReposPage.tsx";
 import { parseRoute, type AppRoute } from "./state/reducer.ts";
@@ -18,7 +20,9 @@ import { useTheme } from "./state/useTheme.ts";
 
 ensureI18n();
 
-const FALLBACK_ERROR = "unknown";
+const FORBIDDEN = "forbidden";
+const LOGIN_ROUTE: AppRoute = { page: "login" };
+const CATALOG_PATH = "/guardrails";
 
 function currentUrl(): string {
   return `${window.location.pathname}${window.location.search}`;
@@ -29,86 +33,86 @@ function resumableUrl(url: string): string | null {
   return url.startsWith("/login") || url === "/" ? null : url;
 }
 
+/** Split an in-app address. The root shows the catalog, so it has the address of the catalog. */
 function splitUrl(url: string): { readonly pathname: string; readonly search: string } {
-  const qIndex = url.indexOf("?");
-  if (qIndex === -1) {
-    return { pathname: url, search: "" };
-  }
-  return { pathname: url.slice(0, qIndex), search: url.slice(qIndex) };
+  const [path = "", ...rest] = url.split("?");
+  return {
+    pathname: path === "/" ? CATALOG_PATH : path,
+    search: rest.length === 0 ? "" : `?${rest.join("?")}`,
+  };
 }
 
-function renderAuthedPage(
-  route: AppRoute,
-  api: ForsetiApi,
-  search: string,
-  debounceMs: number | undefined,
-  onNavigate: (path: string) => void,
-  onSyncGuardrails: (nextSearch: string) => void,
-  onSyncDeviations: (nextSearch: string) => void,
-): ReactNode {
-  if (route.page === "guardrailDetail") {
-    return (
-      <GuardrailDetailPage
-        api={api}
-        gid={route.gid}
-        version={route.version}
-        onNavigate={onNavigate}
-      />
-    );
-  }
-  if (route.page === "repos") {
-    return <ReposPage api={api} onNavigate={onNavigate} />;
-  }
-  if (route.page === "repoDetail") {
-    return (
-      <RepoDetailPage api={api} owner={route.owner} name={route.name} onNavigate={onNavigate} />
-    );
-  }
-  if (route.page === "deviations") {
-    return (
-      <DeviationsPage
-        api={api}
-        initialSearch={search}
-        {...(debounceMs !== undefined ? { debounceMs } : {})}
-        onNavigate={onNavigate}
-        onSyncUrl={onSyncDeviations}
-      />
-    );
-  }
-  if (route.page === "adminImport") {
-    return <AdminImportPage api={api} />;
-  }
-  return (
-    <GuardrailsPage
-      api={api}
-      initialSearch={search}
-      {...(debounceMs !== undefined ? { debounceMs } : {})}
-      onNavigate={onNavigate}
-      onSyncUrl={onSyncGuardrails}
-    />
-  );
+interface PageProps {
+  readonly route: AppRoute;
+  readonly api: ForsetiApi;
+  readonly user: UserView;
+  readonly initialSearch: string;
+  readonly catalogSearch: string;
+  readonly debounceMs: number;
+  readonly onNavigate: (path: string) => void;
+  readonly onSyncUrl: (nextSearch: string) => void;
 }
+
+/** Page of a route. The import page is only for admins, and the API checks that again. */
+function RoutedPage({ route, user, catalogSearch, debounceMs, ...common }: PageProps): ReactNode {
+  const { api, onNavigate } = common;
+  const admin = isAdmin(user);
+  switch (route.page) {
+    case "guardrailDetail":
+      return (
+        <GuardrailDetailPage
+          api={api}
+          gid={route.gid}
+          version={route.version}
+          backHref={`${CATALOG_PATH}${catalogSearch}`}
+          onNavigate={onNavigate}
+        />
+      );
+    case "repos":
+      return <ReposPage {...common} />;
+    case "repoDetail":
+      return <RepoDetailPage {...common} owner={route.owner} name={route.name} />;
+    case "deviations":
+      return <DeviationsPage {...common} debounceMs={debounceMs} />;
+    case "adminImport":
+      return admin ? (
+        <AdminImportPage api={api} />
+      ) : (
+        <ErrorAlert errorCode={FORBIDDEN} data-testid="import-forbidden" />
+      );
+    case "notFound":
+      return <NotFoundPage onNavigate={onNavigate} />;
+    default:
+      return <GuardrailsPage {...common} canImport={admin} debounceMs={debounceMs} />;
+  }
+}
+
+/** Name of the page in the browser tab, which also names each entry of the history. */
+function usePageTitle(route: AppRoute): void {
+  const { t } = useTranslation();
+  const title = titleForRoute(route, t);
+  useEffect(() => {
+    document.title = title;
+  }, [title]);
+}
+
+const TITLE_KEYS = {
+  login: "app.titles.login",
+  guardrails: "app.titles.guardrails",
+  repos: "app.titles.repos",
+  deviations: "app.titles.deviations",
+  adminImport: "app.titles.adminImport",
+  notFound: "app.titles.notFound",
+} as const;
 
 function titleForRoute(route: AppRoute, t: ReturnType<typeof useTranslation>["t"]): string {
-  if (route.page === "login") {
-    return t("app.titles.login");
-  }
   if (route.page === "guardrailDetail") {
     return t("app.titles.guardrailDetail", { gid: route.gid });
-  }
-  if (route.page === "repos") {
-    return t("app.titles.repos");
   }
   if (route.page === "repoDetail") {
     return t("app.titles.repoDetail", { repo: `${route.owner}/${route.name}` });
   }
-  if (route.page === "deviations") {
-    return t("app.titles.deviations");
-  }
-  if (route.page === "adminImport") {
-    return t("app.titles.adminImport");
-  }
-  return t("app.titles.guardrails");
+  return t(TITLE_KEYS[route.page]);
 }
 
 function isAuthUnavailable(
@@ -118,24 +122,13 @@ function isAuthUnavailable(
   return overrideUser === undefined && errorCode !== null && errorCode !== "unauthenticated";
 }
 
-/** Root Forseti SPA router handling session bootstrap, navigation, and views. */
-export function App({
-  api,
-  initialPath,
-  debounceMs,
-}: {
-  readonly api: ForsetiApi;
-  readonly initialPath?: string;
-  readonly debounceMs?: number;
-}): ReactNode {
-  const { t } = useTranslation();
-  const { theme, toggleTheme } = useTheme();
-  // The visit number remounts the page, so every navigation starts from its URL alone.
+/** Address of the page. The visit number remounts it, so each navigation starts from its URL. */
+function useLocation(initialPath: string | undefined): {
+  readonly url: string;
+  readonly visit: number;
+  readonly navigate: (nextUrl: string) => void;
+} {
   const [location, setLocation] = useState(() => ({ url: initialPath ?? currentUrl(), visit: 0 }));
-  const { url, visit } = location;
-  const [logoutFailed, setLogoutFailed] = useState(false);
-  const [overrideUser, setOverrideUser] = useState<UserView | null | undefined>(undefined);
-  const [intendedUrl, setIntendedUrl] = useState<string | null>(() => resumableUrl(url));
 
   const navigate = useCallback((nextUrl: string) => {
     if (nextUrl === currentUrl()) {
@@ -143,52 +136,75 @@ export function App({
     } else {
       window.history.pushState(null, "", nextUrl);
     }
+    document.documentElement.scrollTop = 0;
     setLocation((prev) => ({ url: nextUrl, visit: prev.visit + 1 }));
-  }, []);
-
-  const syncGuardrailsSearch = useCallback((nextSearch: string) => {
-    const nextUrl = `/guardrails${nextSearch}`;
-    window.history.replaceState(null, "", nextUrl);
-  }, []);
-
-  const syncDeviationsSearch = useCallback((nextSearch: string) => {
-    const nextUrl = `/deviations${nextSearch}`;
-    window.history.replaceState(null, "", nextUrl);
   }, []);
 
   useEffect(() => {
     const onPopState = () => {
       setLocation((prev) => ({ url: currentUrl(), visit: prev.visit + 1 }));
     };
+    window.addEventListener("popstate", onPopState);
+    return () => {
+      window.removeEventListener("popstate", onPopState);
+    };
+  }, []);
+
+  return { ...location, navigate };
+}
+
+interface Session {
+  readonly user: UserView | null;
+  readonly loading: boolean;
+  /** Set when the API gave no answer about the session. */
+  readonly unavailable: string | null;
+  readonly expired: boolean;
+  readonly logoutFailed: boolean;
+  readonly retry: () => void;
+  readonly signIn: (profile: UserView) => void;
+  readonly signOut: () => Promise<void>;
+}
+
+/** Session of the user, with the address to reopen after the next sign-in. */
+function useSession(api: ForsetiApi, url: string, navigate: (nextUrl: string) => void): Session {
+  const [overrideUser, setOverrideUser] = useState<UserView | null | undefined>(undefined);
+  const [intendedUrl, setIntendedUrl] = useState<string | null>(() => resumableUrl(url));
+  const [expired, setExpired] = useState(false);
+  const [logoutFailed, setLogoutFailed] = useState(false);
+  const signedOut = useRef(false);
+  const loadMe = useCallback((signal: AbortSignal) => api.me(signal), [api]);
+  const me = useAsyncData(loadMe);
+
+  useEffect(() => {
     const onUnauthorized = () => {
       // Parallel requests report the same expired session, and only the first still sees the page.
-      const resume = resumableUrl(currentUrl());
-      setIntendedUrl((prev) => resume ?? prev);
+      if (signedOut.current) {
+        return;
+      }
+      signedOut.current = true;
+      setIntendedUrl(resumableUrl(currentUrl()));
+      setExpired(true);
       setOverrideUser(null);
       navigate("/login");
     };
-    window.addEventListener("popstate", onPopState);
     window.addEventListener("forseti:unauthorized", onUnauthorized);
     return () => {
-      window.removeEventListener("popstate", onPopState);
       window.removeEventListener("forseti:unauthorized", onUnauthorized);
     };
   }, [navigate]);
 
-  const loadMe = useCallback(() => api.me(), [api]);
-  const meRes = useAsyncData(loadMe);
-
-  const handleAuthenticated = useCallback(
+  const signIn = useCallback(
     (profile: UserView) => {
+      signedOut.current = false;
+      setExpired(false);
       setOverrideUser(profile);
-      const target = intendedUrl ?? "/guardrails";
       setIntendedUrl(null);
-      navigate(target);
+      navigate(intendedUrl ?? CATALOG_PATH);
     },
     [intendedUrl, navigate],
   );
 
-  async function handleLogout(): Promise<void> {
+  async function signOut(): Promise<void> {
     setLogoutFailed(false);
     try {
       await api.logout();
@@ -198,80 +214,120 @@ export function App({
         return;
       }
     }
+    signedOut.current = true;
     setIntendedUrl(null);
     setOverrideUser(null);
     navigate("/login");
   }
 
-  const user = overrideUser !== undefined ? overrideUser : meRes.data;
-  const parts = splitUrl(url);
-  const route = parseRoute(parts.pathname, parts.search);
-  const authUnavailable = isAuthUnavailable(overrideUser, meRes.errorCode);
+  return {
+    user: overrideUser === undefined ? me.data : overrideUser,
+    loading: me.loading,
+    unavailable: isAuthUnavailable(overrideUser, me.errorCode) ? me.errorCode : null,
+    expired,
+    logoutFailed,
+    retry: me.reload,
+    signIn,
+    signOut,
+  };
+}
 
-  useEffect(() => {
-    document.title = titleForRoute(
-      user === null && !authUnavailable ? { page: "login" } : route,
-      t,
-    );
-  }, [authUnavailable, route, t, user]);
+/** Shown before the session is known. */
+function StartScreen({ session }: { readonly session: Session }): ReactNode {
+  return (
+    <main className="login-shell">
+      <Status>{session.loading ? <Loading data-testid="app-loading" /> : null}</Status>
+      <ErrorAlert
+        errorCode={session.unavailable}
+        onRetry={session.retry}
+        data-testid="auth-error"
+      />
+    </main>
+  );
+}
+
+function LogoutError({ failed }: { readonly failed: boolean }): ReactNode {
+  const { t } = useTranslation();
+  return (
+    <div role="alert">
+      {failed ? (
+        <p className="alert alert-error" data-testid="logout-error">
+          {t("app.logoutFailed")}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+/** Root Forseti SPA router handling session bootstrap, navigation, and views. */
+export function App({
+  api,
+  initialPath,
+  debounceMs = 150,
+}: {
+  readonly api: ForsetiApi;
+  readonly initialPath?: string;
+  readonly debounceMs?: number;
+}): ReactNode {
+  const { theme, toggleTheme } = useTheme();
+  const { url, visit, navigate } = useLocation(initialPath);
+  const session = useSession(api, url, navigate);
+  const { user, unavailable } = session;
+  // The filters of the last catalog view, so that a rule leads back to the same list.
+  const [catalogSearch, setCatalogSearch] = useState("");
+  const { pathname, search } = splitUrl(url);
+  const route = parseRoute(pathname, search);
+  const showLogin = user === null && unavailable === null;
+  usePageTitle(showLogin ? LOGIN_ROUTE : route);
+
+  const syncUrl = useCallback(
+    (nextSearch: string) => {
+      window.history.replaceState(null, "", `${pathname}${nextSearch}`);
+      if (pathname === CATALOG_PATH) {
+        setCatalogSearch(nextSearch);
+      }
+    },
+    [pathname],
+  );
 
   useEffect(() => {
     if (user !== null && route.page === "login") {
-      navigate("/guardrails");
+      navigate(CATALOG_PATH);
     }
   }, [navigate, route.page, user]);
 
-  if (meRes.loading) {
-    return (
-      <main className="container">
-        <p role="status" aria-live="polite" data-testid="app-loading">
-          {t("app.loading")}
-        </p>
-      </main>
-    );
-  }
-
-  if (authUnavailable) {
-    return (
-      <main className="container">
-        <div className="alert-error" role="alert" data-testid="auth-error">
-          <p>{translateError(meRes.errorCode ?? FALLBACK_ERROR)}</p>
-          <button type="button" data-testid="auth-retry" onClick={meRes.reload}>
-            {t("app.retry")}
-          </button>
-        </div>
-      </main>
-    );
+  if (session.loading || unavailable !== null) {
+    return <StartScreen session={session} />;
   }
 
   if (user === null || route.page === "login") {
-    return <LoginPage api={api} onAuthenticated={handleAuthenticated} />;
+    return (
+      <LoginPage api={api} sessionExpired={session.expired} onAuthenticated={session.signIn} />
+    );
   }
 
   return (
     <AppShell
       user={user}
       route={route}
+      visit={visit}
       theme={theme}
       onToggleTheme={toggleTheme}
       onNavigate={navigate}
-      onLogout={() => void handleLogout()}
+      onLogout={() => void session.signOut()}
     >
-      {logoutFailed ? (
-        <div className="alert-error" role="alert" data-testid="logout-error">
-          {t("app.logoutFailed")}
-        </div>
-      ) : null}
+      <LogoutError failed={session.logoutFailed} />
       <ErrorBoundary key={visit}>
-        {renderAuthedPage(
-          route,
-          api,
-          parts.search,
-          debounceMs,
-          navigate,
-          syncGuardrailsSearch,
-          syncDeviationsSearch,
-        )}
+        <RoutedPage
+          route={route}
+          api={api}
+          user={user}
+          initialSearch={search}
+          catalogSearch={catalogSearch}
+          debounceMs={debounceMs}
+          onNavigate={navigate}
+          onSyncUrl={syncUrl}
+        />
       </ErrorBoundary>
     </AppShell>
   );

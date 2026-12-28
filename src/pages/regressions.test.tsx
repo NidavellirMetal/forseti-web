@@ -330,13 +330,16 @@ void describe("report inspection", () => {
   });
 
   void it("gives every element on the page its own test id", async () => {
-    const [latest, previous] = REPO_DETAIL.reports;
+    const [latest, previous] = REPO_DETAIL.reports.items;
     assert.ok(latest !== undefined && previous !== undefined);
     const api = makeApi({
       getRepo: () =>
         Promise.resolve({
           ...REPO_DETAIL,
-          reports: [latest, { ...previous, tag: latest.tag, sha: "c".repeat(40) }],
+          reports: {
+            items: [latest, { ...previous, tag: latest.tag, sha: "c".repeat(40) }],
+            next_cursor: null,
+          },
         }),
     });
     const view = await renderElement(

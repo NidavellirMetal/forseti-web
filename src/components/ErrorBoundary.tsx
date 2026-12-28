@@ -21,7 +21,7 @@ class ErrorBoundaryInner extends Component<
       return children;
     }
     return (
-      <section className="card" role="alert" data-testid="error-boundary">
+      <section className="panel" role="alert" data-testid="error-boundary">
         <h1>{t("app.errorTitle")}</h1>
         <p className="muted">{t("app.errorBody")}</p>
         <button
