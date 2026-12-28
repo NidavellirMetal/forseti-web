@@ -4,10 +4,10 @@ Frontend Single Page Application for **Forseti** — the internal engineering gu
 
 ## Features
 
-- **Guardrails catalog (`/guardrails`, `/guardrails/:gid`):** Debounced full-text search, live facet sidebar (`kind`, `pack`, `language`, `category`), version and deprecated filters synced with URL query parameters, cursor pagination (`APP-PAGE-001`), numeric thresholds, upstream GitHub source links, deviating repository links, and cross-version text history.
-- **Repositories & tag diffs (`/repos`, `/repos/:owner/:name`):** Per-repository tag report timeline, findings count badges, and interactive diff comparison between any two tag reports (`added`, `removed`, `changed`).
-- **Deviations dashboard (`/deviations`):** Filterable active deviations table with **All**, **Review expired**, and **Due in 30 days** tabs plus finding-type filtering.
-- **Admin import (`/admin/import`):** Trigger GitHub Release catalog fetches by tag or upload exported catalog JSON files directly.
+- **Guardrails catalog (`/guardrails`, `/guardrails/:gid`):** Debounced full-text search, live facet sidebar (`kind`, `pack`, `language`, `category`), version and deprecated filters synced with URL query parameters, cursor pagination (`APP-PAGE-001`), numeric thresholds, deviating repository links, and cross-version text history. The API supplies the link to the source of a rule, and the page shows none when the API has no source repository.
+- **Repositories & tag diffs (`/repos`, `/repos/:owner/:name`):** Totals, search, and sort over all repositories, a tag report timeline per repository, and a comparison of any two tag reports (`added`, `removed`, `changed`). The address holds the open report and the compared reports, so a view can be shared.
+- **Deviations dashboard (`/deviations`):** Totals and a filterable table of active deviations with **All**, **Review expired**, and **Due in 30 days** tabs plus finding-type filtering.
+- **Admin import (`/admin/import`):** Trigger GitHub Release catalog fetches by tag or upload exported catalog JSON files directly. Only accounts with the `admin` role see this page.
 
 ## Development & Verification
 
@@ -17,14 +17,16 @@ Requires Node.js 24+ (or Docker with `node:24-slim`).
 # Regenerate typed OpenAPI client from a local forseti-api checkout
 FORSETI_API_SPEC=../forseti-api/openapi.json npm run generate:api
 
-# Run full local CI parity (lint, typecheck, 95/95 coverage, bundle budget, Docker lint, Playwright E2E)
+# Run full local CI parity (lint, typecheck, 95/95 coverage, bundle budget, Docker lint, Playwright E2E, axe)
 bash scripts/check-ci-local.sh
 ```
 
 ## Release Artifacts
 
-Tagged releases (`vX.Y.Z`) publish a deterministic `forseti-web-dist.tar.gz` bundle accompanied by a `.sha256` checksum, Sigstore `.sigstore.json` bundle, and GitHub SLSA build provenance attestation (`SC-SIGN-001`, `SC-PROV-001`).
+Tagged releases (`vX.Y.Z`) publish a deterministic `forseti-web-dist.tar.gz` bundle accompanied by a `.sha256` checksum, Sigstore `.sigstore.json` bundle, GitHub SLSA build provenance attestation (`SC-SIGN-001`, `SC-PROV-001`), and SPDX and CycloneDX SBOMs.
+
+When this repository is private, a consumer needs a token to download a release: a fine-grained token with read access to the contents of this repository only. `forseti-api` reads it from the secret `FORSETI_WEB_READ_TOKEN` and passes it to its image build as a BuildKit secret. Never pass it as a build argument or an environment variable of an image, because both stay in the image.
 
 ## License
 
-[MIT](LICENSE)
+Proprietary — All Rights Reserved. See [`LICENSE`](LICENSE) and [`NOTICE`](NOTICE).
