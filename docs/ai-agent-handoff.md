@@ -45,6 +45,7 @@ bash scripts/check-ci-local.sh
 - **Host Node 22 vs Node 24 (`NODE-RUN-001`):** Local hosts running Node 22 run `npm` / `node` commands inside digest-pinned `node:24-slim` via `scripts/check-ci-local.sh` so coverage and lockfile behavior match CI.
 - **TypeScript 6 + `openapi-typescript@7.13.0`:** `.npmrc` sets `legacy-peer-deps=true` (matching `moneta-web`).
 - **API image digest:** `api.lock`, `e2e/Dockerfile.api`, and `compose.e2e.yaml` hold the same digest, and `src/test/hygiene.test.ts` checks it. Change all three together. To test a local API build, set `FORSETI_API_IMAGE=forseti:local`.
+- **Private CI images:** `secrets-sast` and `supply-chain` run in private images under `ghcr.io/pirlruc`. They need the secret `GHCR_READ_TOKEN` and `container_username: pirlruc`, because the token of a repository in another account cannot read those packages.
 - **API image path:** `api.lock` still names the image under `ghcr.io/pirlruc/forseti`. A package does not move with a repository. Change it to `ghcr.io/nidavellirmetal/forseti-api` after the first release there, and give this repository read access to that package.
 - **Private repository:** CodeQL, dependency review, SARIF uploads, and attestations follow `github.event.repository.private`. They run only while the repository is public. Semgrep, Trivy, gitleaks, and the license gate always run.
 - **E2E serves `dist/`:** `e2e/Dockerfile.api` copies this checkout's `dist/` over the SPA inside the API image. Run `npm run build` first. The first Playwright test fails when the served page is not that build.
